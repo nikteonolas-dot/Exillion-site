@@ -1,5 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { drawArenaRun, arenaDurations } from '../lib/bank/db.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -43,15 +44,14 @@ function sameToken(a, b) {
   return timingSafeEqual(Buffer.from(a), Buffer.from(b));
 }
 
-function parseRun(body) {
-  const { subject, unit, questionIds, durations } = body;
-  if (typeof subject !== 'string' || !SUBJECT_RE.test(subject)) return null;
-  if (typeof unit !== 'string' || !UNIT_RE.test(unit)) return null;
-  if (!Array.isArray(questionIds) || questionIds.length < 1 || questionIds.length > 10) return null;
-  if (!questionIds.every(id => typeof id === 'string' && QID_RE.test(id))) return null;
-  if (!Array.isArray(durations) || durations.length !== questionIds.length) return null;
-  if (!durations.every(d => isInt(d, 20, 3600))) return null;
-  return { subject, unit, questionIds, durations };
+// The server draws the match set itself so every room uses the multiplayer pool, never the daily one.
+async function drawRun(sql, body) {
+  const { subject, unit } = body;
+  if (typeof subject !== 'string' || !SUBJECT_RE.test(subject)) return { error: 'Invalid paper selection' };
+  if (typeof unit !== 'string' || !UNIT_RE.test(unit)) return { error: 'Invalid paper selection' };
+  const questions = await drawArenaRun(sql, subject, unit);
+  if (!questions.length) return { error: 'No multiplayer questions for this paper yet', status: 404 };
+  return { subject, unit, questionIds: questions.map(q => q.id), durations: arenaDurations(questions) };
 }
 
 async function authPlayer(sql, code, playerId, token) {
@@ -152,12 +152,8 @@ export async function POST(request) {
     if (action === 'create') {
       const name = typeof body.name === 'string' ? body.name.trim() : '';
       if (!NAME_RE.test(name)) return fail('Invalid name');
-      const run = parseRun(body);
-      if (!run) return fail('Invalid paper selection');
-      const [{ n }] = await sql`
-        SELECT count(*)::int AS n FROM question_bank
-        WHERE pool = 'arena' AND subject = ${run.subject} AND unit = ${run.unit} AND id = ANY(${run.questionIds}::text[])`;
-      if (n !== new Set(run.questionIds).size || n !== run.questionIds.length) return fail('Questions must come from the multiplayer bank');
+      const run = await drawRun(sql, body);
+      if (run.error) return fail(run.error, run.status);
       await sql`DELETE FROM mp_rooms WHERE updated_at < now() - interval '1 day'`;
       const token = randomBytes(24).toString('hex');
       for (let attempt = 0; attempt < 5; attempt++) {
@@ -234,8 +230,8 @@ export async function POST(request) {
 
     if (action === 'rematch') {
       if (!auth.isHost) return fail('Only the host can set up a rematch', 403);
-      const run = parseRun(body);
-      if (!run) return fail('Invalid paper selection');
+      const run = await drawRun(sql, body);
+      if (run.error) return fail(run.error, run.status);
       await sql`
         UPDATE mp_rooms SET status = 'lobby', subject = ${run.subject}, unit = ${run.unit},
           question_ids = ${JSON.stringify(run.questionIds)}::jsonb, durations = ${JSON.stringify(run.durations)}::jsonb,

@@ -1,4 +1,5 @@
 import { neon } from '@neondatabase/serverless';
+import { ensureBank } from '../lib/bank/db.js';
 
 const SUBJECT_RE = /^[A-Z_]{2,16}$/;
 const UNIT_RE = /^[A-Z0-9]{1,4}$/;
@@ -25,6 +26,7 @@ export async function GET(request) {
   const mode = params.get('mode');
   try {
     const sql = getSql();
+    await ensureBank(sql);
 
     if (mode === 'ids') {
       const ids = (params.get('ids') || '').split(',').filter(Boolean);

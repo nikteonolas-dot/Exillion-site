@@ -658,6 +658,8 @@
       image-rendering: pixelated;
       shape-rendering: crispEdges;
     }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    #archive-date-input { color-scheme: dark; background: var(--bg-elevated, #0b1730); color: var(--text, #e6f1ff); border: 1px solid rgba(94,234,212,0.35); border-radius: 6px; }
   </style>
 </head>
 <body>
@@ -774,6 +776,21 @@
         </div>
 
         <div class="card flex flex-col gap-4" style="padding:16px;">
+          <nav id="daily-archive-bar" aria-label="Daily dive archive" class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button type="button" id="archive-prev-btn" class="btn-dark font-pixel" style="padding:6px 10px;font-size:11px;" aria-label="Previous day">←</button>
+              <label for="archive-date-input" class="sr-only">Choose a daily dive date</label>
+              <input id="archive-date-input" type="date" class="font-mono" style="max-width:160px;padding:6px 8px;font-size:12px;" />
+              <button type="button" id="archive-next-btn" class="btn-dark font-pixel" style="padding:6px 10px;font-size:11px;" aria-label="Next day">→</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="archive-mode-label" class="badge" aria-live="polite">TODAY</span>
+              <button type="button" id="archive-today-btn" class="btn-outline-cyan font-pixel hidden" style="padding:6px 10px;font-size:11px;">BACK TO TODAY</button>
+            </div>
+          </nav>
+          <p id="archive-note" class="font-mono hidden" style="margin:0;font-size:11px;color:var(--text-muted);">
+            Archive mode: replay the exact set from this day. Practice only &middot; no points or leaderboard entry.
+          </p>
           <div id="subject-grid" class="subject-grid"></div>
           <div id="paper-cards-grid" class="paper-grid"></div>
           <p class="font-mono text-center" role="timer" aria-label="Time until daily questions rotate at midnight UTC" style="margin:0;font-size:11px;color:var(--text-muted);">
@@ -1167,6 +1184,18 @@
       const DAY_MS = 24 * 60 * 60 * 1000;
       let activeDayKey = getUtcDateKey();
 
+      const ARCHIVE_DAYS = 365;
+      let dailyViewDate = null;
+      const getDailyDateKey = () => dailyViewDate || getUtcDateKey();
+      const isArchiveDate = (key) => key !== getUtcDateKey();
+
+      function shiftDateKey(key, days) {
+        const [y, m, d] = key.split('-').map(Number);
+        return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+      }
+
+      const archiveMinKey = () => shiftDateKey(getUtcDateKey(), -ARCHIVE_DAYS);
+
       function formatHms(totalSec) {
         const h = Math.floor(totalSec / 3600);
         const m = Math.floor((totalSec % 3600) / 60);
@@ -1188,7 +1217,7 @@
 
         document.querySelectorAll('[data-daily-countdown]').forEach(el => { el.textContent = str; });
         const b = document.getElementById('utc-date-badge');
-        if (b) b.textContent = dayKey;
+        if (b) b.textContent = getDailyDateKey();
         const d = document.getElementById('daily-rotation-date');
         if (d) d.textContent = dayKey;
         const fill = document.getElementById('daily-rotation-fill');
@@ -2586,7 +2615,7 @@
 
       // Build deterministic ~20-mark daily run strictly from the selected subject AND unit paper
       const bankCache = { daily: {}, byId: {} };
-      const dailyBankKey = (subj, unit) => `${getUtcDateKey()}:${subj}:${unit}`;
+      const dailyBankKey = (subj, unit) => `${getDailyDateKey()}:${subj}:${unit}`;
 
       function rememberBankQuestions(list) {
         list.forEach(q => { if (q && q.id) bankCache.byId[q.id] = q; });
@@ -2604,7 +2633,7 @@
         const key = dailyBankKey(subj, unit);
         if (bankCache.daily[key]) return bankCache.daily[key];
         try {
-          bankCache.daily[key] = await fetchQuestionBank({ mode: 'daily', subject: subj, unit, date: getUtcDateKey() });
+          bankCache.daily[key] = await fetchQuestionBank({ mode: 'daily', subject: subj, unit, date: getDailyDateKey() });
         } catch (e) {
           console.error('[daily] bank fetch failed', e);
           bankCache.daily[key] = [];
@@ -2637,13 +2666,13 @@
       function buildDailyRun(subj, unit) {
         const bank = bankCache.daily[dailyBankKey(subj, unit)] || [];
         const pool = [...VERIFIED_IAL_QUESTIONS.filter(q => q.subject === subj && q.unit === unit), ...bank];
-        const shuffled = seededShuffle(pool, `${getUtcDateKey()}:${subj}:${unit}:20m`);
+        const shuffled = seededShuffle(pool, `${getDailyDateKey()}:${subj}:${unit}:20m`);
         return pickToTarget(shuffled);
       }
 
       function legacyDailyRun(subj, unit) {
         const pool = VERIFIED_IAL_QUESTIONS.filter(q => q.subject === subj && q.unit === unit);
-        const shuffled = seededShuffle(pool, `${getUtcDateKey()}:${subj}:${unit}:20m`);
+        const shuffled = seededShuffle(pool, `${getDailyDateKey()}:${subj}:${unit}:20m`);
         const selected = [];
         let total = 0;
         for (let i = 0; i < shuffled.length; i++) {
@@ -2999,6 +3028,7 @@
       function renderPaperCards() {
         const meta = SUBJECT_META[state.selectedSubject];
         const grid = document.getElementById('paper-cards-grid');
+        syncArchiveBar();
         if (!grid || !meta) return;
         grid.innerHTML = '';
         const subjAtRender = state.selectedSubject;
@@ -3011,7 +3041,7 @@
         meta.units.forEach(u => {
           const run = buildDailyRun(state.selectedSubject, u.id);
           const totalMarks = run.reduce((s, q) => s + q.marks, 0);
-          const rec = userProfile.dailyRuns[`${getUtcDateKey()}:${state.selectedSubject}:${u.id}`];
+          const rec = userProfile.dailyRuns[`${getDailyDateKey()}:${state.selectedSubject}:${u.id}`];
 
           const card = document.createElement('div');
           card.className = 'paper-card';
@@ -3039,6 +3069,39 @@
       }
 
       // Fired once when the UTC date rolls over: the seeded daily runs change with the date key
+      function syncArchiveBar() {
+        const today = getUtcDateKey();
+        const key = getDailyDateKey();
+        const archive = isArchiveDate(key);
+        const input = document.getElementById('archive-date-input');
+        if (input) {
+          input.max = today;
+          input.min = archiveMinKey();
+          input.value = key;
+        }
+        const next = document.getElementById('archive-next-btn');
+        if (next) next.disabled = !archive;
+        const prev = document.getElementById('archive-prev-btn');
+        if (prev) prev.disabled = key <= archiveMinKey();
+        const label = document.getElementById('archive-mode-label');
+        if (label) {
+          label.textContent = archive ? 'ARCHIVE' : 'TODAY';
+          label.className = archive ? 'badge badge-coral' : 'badge badge-emerald';
+        }
+        document.getElementById('archive-today-btn')?.classList.toggle('hidden', !archive);
+        document.getElementById('archive-note')?.classList.toggle('hidden', !archive);
+        const badge = document.getElementById('utc-date-badge');
+        if (badge) badge.textContent = key;
+      }
+
+      function setDailyViewDate(key) {
+        const today = getUtcDateKey();
+        if (!key || !/^\d{4}-\d{2}-\d{2}$/.test(key) || key >= today) key = today;
+        if (key < archiveMinKey()) key = archiveMinKey();
+        dailyViewDate = key === today ? null : key;
+        renderPaperCards();
+      }
+
       function handleDailyRotation() {
         if (isViewVisible('daily-view')) renderPaperCards();
         const midDailyDive = state.mode === 'daily' && isViewVisible('battle-view');
@@ -3130,16 +3193,13 @@
         btn.disabled = true;
         btn.textContent = 'CREATING...';
         try {
-          const runQs = await buildArenaRun(s, u);
           leaveRoom();
           const data = await mpRequest({
             action: 'create',
             code: '',
             name: userProfile.handle,
             subject: s,
-            unit: u,
-            questionIds: runQs.map(q => q.id),
-            durations: mpDurationsFor(runQs)
+            unit: u
           });
           mp.token = data.token;
           state.roomCode = data.room.code;
@@ -3190,13 +3250,10 @@
       async function requestRematch() {
         if (!mp.room || !mp.room.isHost) return;
         try {
-          const runQs = await buildArenaRun(state.selectedSubject, state.selectedUnit);
           const data = await mpRequest({
             action: 'rematch',
             subject: state.selectedSubject,
-            unit: state.selectedUnit,
-            questionIds: runQs.map(q => q.id),
-            durations: mpDurationsFor(runQs)
+            unit: state.selectedUnit
           });
           applyRoomState(data.room);
         } catch (e) {
@@ -3539,7 +3596,7 @@
         state.mode = mode;
         state.selectedSubject = subj;
         state.selectedUnit = unit;
-        state.runDateKey = getUtcDateKey();
+        state.runDateKey = getDailyDateKey();
         state.questions = buildDailyRun(subj, unit);
         state.currentRound = 0;
         state.runScore = 0;
@@ -3841,7 +3898,15 @@
 
         const diveCode = `${state.selectedSubject}:${state.selectedUnit}`;
 
-        if (state.mode === 'daily' && !userProfile.dailyRuns[key]) {
+        const archiveRun = state.mode === 'daily' && isArchiveDate(runDate);
+
+        if (archiveRun) {
+          const prev = userProfile.dailyRuns[key];
+          if (!prev || state.runScore > prev.score) {
+            userProfile.dailyRuns[key] = { score: state.runScore, date: runDate, diveCode, archive: true };
+            saveProfile(userProfile);
+          }
+        } else if (state.mode === 'daily' && !userProfile.dailyRuns[key]) {
           userProfile.dailyRuns[key] = { score: state.runScore, date: runDate, diveCode };
           userProfile.careerPoints += state.runScore;
           userProfile.totalDives += 1;
@@ -3859,7 +3924,11 @@
         const pctBox = document.getElementById('summary-percentile-box');
         const pctBadge = document.getElementById('final-percentile-badge');
         const pctSub = document.getElementById('final-percentile-sub');
-        if (state.mode === 'daily') {
+        if (archiveRun) {
+          pctBox.classList.remove('hidden');
+          pctBadge.textContent = 'ARCHIVE';
+          pctSub.textContent = `Practice replay of ${runDate} \u00b7 not ranked`;
+        } else if (state.mode === 'daily') {
           state.lastDive = { dayKey: runDate, diveCode };
           pctBox.classList.remove('hidden');
           pctBadge.textContent = '...';
@@ -4050,6 +4119,10 @@
 
         document.getElementById('nav-home-btn')?.addEventListener('click', showHomeScreen);
         document.getElementById('daily-back-home-btn')?.addEventListener('click', showHomeScreen);
+        document.getElementById('archive-prev-btn')?.addEventListener('click', () => setDailyViewDate(shiftDateKey(getDailyDateKey(), -1)));
+        document.getElementById('archive-next-btn')?.addEventListener('click', () => setDailyViewDate(shiftDateKey(getDailyDateKey(), 1)));
+        document.getElementById('archive-today-btn')?.addEventListener('click', () => setDailyViewDate(null));
+        document.getElementById('archive-date-input')?.addEventListener('change', (e) => setDailyViewDate(e.target.value));
         document.getElementById('mp-back-home-btn')?.addEventListener('click', showHomeScreen);
         document.getElementById('summary-home-btn')?.addEventListener('click', showHomeScreen);
 

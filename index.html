@@ -2994,9 +2994,9 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
 
         const wrap = document.getElementById('scratchpad-wrapper');
         if (wrap && typeof ResizeObserver !== 'undefined') {
-          new ResizeObserver(() => resizeScratchpad()).observe(wrap);
+          new ResizeObserver(scheduleScratchpadResize).observe(wrap);
         }
-        window.addEventListener('resize', () => { resizeScratchpad(); resizeDiagramCanvas(); });
+        window.addEventListener('resize', () => { scheduleScratchpadResize(); resizeDiagramCanvas(); });
         updateNotebookNavUI();
         resizeScratchpad();
       }
@@ -3013,10 +3013,25 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
         const rect = wrap.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        notebook.canvas.width = Math.floor(rect.width * dpr);
-        notebook.canvas.height = Math.floor(rect.height * dpr);
-        notebook.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const targetW = Math.floor(rect.width * dpr);
+        const targetH = Math.floor(rect.height * dpr);
+        notebook.canvas.style.width = '100%';
+        notebook.canvas.style.height = '100%';
+        if (notebook.canvas.width !== targetW || notebook.canvas.height !== targetH) {
+          notebook.canvas.width = targetW;
+          notebook.canvas.height = targetH;
+          notebook.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
         redrawScratchpad();
+      }
+
+      let scratchpadResizeFrame = 0;
+      function scheduleScratchpadResize() {
+        if (scratchpadResizeFrame) return;
+        scratchpadResizeFrame = requestAnimationFrame(() => {
+          scratchpadResizeFrame = 0;
+          resizeScratchpad();
+        });
       }
 
       function redrawScratchpad() {

@@ -658,6 +658,8 @@
       image-rendering: pixelated;
       shape-rendering: crispEdges;
     }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    #archive-date-input { color-scheme: dark; background: var(--bg-elevated, #0b1730); color: var(--text, #e6f1ff); border: 1px solid rgba(94,234,212,0.35); border-radius: 6px; }
   </style>
 </head>
 <body>
@@ -774,6 +776,21 @@
         </div>
 
         <div class="card flex flex-col gap-4" style="padding:16px;">
+          <nav id="daily-archive-bar" aria-label="Daily dive archive" class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button type="button" id="archive-prev-btn" class="btn-dark font-pixel" style="padding:6px 10px;font-size:11px;" aria-label="Previous day">←</button>
+              <label for="archive-date-input" class="sr-only">Choose a daily dive date</label>
+              <input id="archive-date-input" type="date" class="font-mono" style="max-width:160px;padding:6px 8px;font-size:12px;" />
+              <button type="button" id="archive-next-btn" class="btn-dark font-pixel" style="padding:6px 10px;font-size:11px;" aria-label="Next day">→</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="archive-mode-label" class="badge" aria-live="polite">TODAY</span>
+              <button type="button" id="archive-today-btn" class="btn-outline-cyan font-pixel hidden" style="padding:6px 10px;font-size:11px;">BACK TO TODAY</button>
+            </div>
+          </nav>
+          <p id="archive-note" class="font-mono hidden" style="margin:0;font-size:11px;color:var(--text-muted);">
+            Archive mode: replay the exact set from this day. Practice only &middot; no points or leaderboard entry.
+          </p>
           <div id="subject-grid" class="subject-grid"></div>
           <div id="paper-cards-grid" class="paper-grid"></div>
           <p class="font-mono text-center" role="timer" aria-label="Time until daily questions rotate at midnight UTC" style="margin:0;font-size:11px;color:var(--text-muted);">
@@ -1167,6 +1184,22 @@
       const DAY_MS = 24 * 60 * 60 * 1000;
       let activeDayKey = getUtcDateKey();
 
+      const ARCHIVE_DAYS = 365;
+      let dailyViewDate = null;
+      const getDailyDateKey = () => dailyViewDate || getUtcDateKey();
+      const isArchiveDate = (key) => key !== getUtcDateKey();
+
+      function shiftDateKey(key, days) {
+        const [y, m, d] = key.split('-').map(Number);
+        return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+      }
+
+      const DAILY_LAUNCH_KEY = '2026-12-13';
+      const archiveMinKey = () => {
+        const rolling = shiftDateKey(getUtcDateKey(), -ARCHIVE_DAYS);
+        return rolling > DAILY_LAUNCH_KEY ? rolling : DAILY_LAUNCH_KEY;
+      };
+
       function formatHms(totalSec) {
         const h = Math.floor(totalSec / 3600);
         const m = Math.floor((totalSec % 3600) / 60);
@@ -1188,7 +1221,7 @@
 
         document.querySelectorAll('[data-daily-countdown]').forEach(el => { el.textContent = str; });
         const b = document.getElementById('utc-date-badge');
-        if (b) b.textContent = dayKey;
+        if (b) b.textContent = getDailyDateKey();
         const d = document.getElementById('daily-rotation-date');
         if (d) d.textContent = dayKey;
         const fill = document.getElementById('daily-rotation-fill');
@@ -1388,886 +1421,6 @@
           </svg>`
         }
       };
-
-      // Spec-aligned practice questions for units without archived past-paper items.
-      // Labelled "Practice" so they are never presented as genuine past-paper questions.
-      function practiceExact(subject, unit, code, n, marks, placeholder, stem, answers, scheme) {
-        return {
-          id: `${code.replace('/', '_')}_PR${n}`, subject, unit, paperCode: code, examSeries: 'Practice', qNumber: `P${n}`,
-          marks, secPerMark: marks >= 5 ? 68 : 72, format: 'exact', placeholder,
-          question: `<div class="q-subpart"><span>${stem}</span><span class="q-submarks">(${marks})</span></div>`,
-          acceptedAnswers: answers, markScheme: scheme
-        };
-      }
-      function practiceRubric(subject, unit, code, n, marks, stem, rubricCriteria, scheme) {
-        return {
-          id: `${code.replace('/', '_')}_PR${n}`, subject, unit, paperCode: code, examSeries: 'Practice', qNumber: `P${n}`,
-          marks, secPerMark: 72, format: 'rubric',
-          question: `<div class="q-subpart"><span>${stem}</span><span class="q-submarks">(${marks})</span></div>`,
-          rubricCriteria, markScheme: scheme
-        };
-      }
-
-      const PRACTICE_QUESTIONS = [
-        // ---------- PHYSICS WPH13: Practical Skills in Physics I ----------
-        practiceExact('PHYSICS', 'U3', 'WPH13/01', 1, 5, 'Enter percentage uncertainty...',
-          'A student measures the diameter of a wire as 0.50 mm ± 0.01 mm using a micrometer. Calculate the percentage uncertainty in the cross-sectional area of the wire.',
-          ['4', '4%'], '<strong>M1:</strong> % uncertainty in <em>d</em> = (0.01 / 0.50) × 100% = 2%.<br/><strong>A1:</strong> <em>A</em> ∝ <em>d</em>², so % uncertainty = 2 × 2% = <strong>4</strong>%.'),
-        practiceExact('PHYSICS', 'U3', 'WPH13/01', 2, 5, 'Enter period in s...',
-          'The time for 10 complete oscillations of a pendulum is measured three times: 14.2 s, 14.6 s and 14.4 s. Calculate the mean period of the pendulum in s.',
-          ['1.44'], '<strong>M1:</strong> Mean time for 10 oscillations = (14.2 + 14.6 + 14.4) / 3 = 14.4 s.<br/><strong>A1:</strong> <em>T</em> = 14.4 / 10 = <strong>1.44</strong> s.'),
-        practiceExact('PHYSICS', 'U3', 'WPH13/01', 3, 5, 'Enter percentage uncertainty...',
-          'Repeat readings of a distance are 2.46 m, 2.52 m and 2.49 m. Using half the range as the uncertainty, calculate the percentage uncertainty in the mean distance to 2 significant figures.',
-          ['1.2', '1.2%'], '<strong>M1:</strong> Mean = 2.49 m; uncertainty = ½(2.52 − 2.46) = 0.03 m.<br/><strong>A1:</strong> (0.03 / 2.49) × 100% = <strong>1.2</strong>%.'),
-        practiceExact('PHYSICS', 'U3', 'WPH13/01', 4, 5, 'Enter resistance in Ω...',
-          'A graph of potential difference <em>V</em> against current <em>I</em> for a resistor is a straight line through (0.10 A, 0.50 V) and (0.50 A, 2.50 V). Calculate the resistance from the gradient in Ω.',
-          ['5', '5.0'], '<strong>M1:</strong> Gradient = (2.50 − 0.50) / (0.50 − 0.10) = 2.00 / 0.40.<br/><strong>A1:</strong> <em>R</em> = <strong>5.0</strong> Ω.'),
-
-        // ---------- PHYSICS WPH15: Thermodynamics, Radiation, Oscillations and Cosmology ----------
-        practiceExact('PHYSICS', 'U5', 'WPH15/01', 1, 5, 'Enter specific heat capacity in J kg⁻¹ K⁻¹...',
-          'A 0.50 kg sample of liquid is heated by 25.2 kJ and its temperature rises by 12 K. Calculate the specific heat capacity of the liquid in J kg⁻¹ K⁻¹.',
-          ['4200'], '<strong>M1:</strong> Δ<em>E</em> = <em>mc</em>Δ<em>θ</em> ⇒ <em>c</em> = 25 200 / (0.50 × 12).<br/><strong>A1:</strong> <em>c</em> = <strong>4200</strong> J kg⁻¹ K⁻¹.'),
-        practiceExact('PHYSICS', 'U5', 'WPH15/01', 2, 5, 'Enter half-life in s...',
-          'A radioactive isotope has a decay constant of 2.0 × 10⁻³ s⁻¹. Calculate its half-life in s.',
-          ['347', '346.6', '350'], '<strong>M1:</strong> <em>t</em><sub>½</sub> = ln 2 / <em>λ</em> = 0.693 / (2.0 × 10⁻³).<br/><strong>A1:</strong> <strong>347</strong> s.'),
-        practiceExact('PHYSICS', 'U5', 'WPH15/01', 3, 5, 'Enter period in s...',
-          'A mass of 0.40 kg oscillates with simple harmonic motion on a spring of stiffness 160 N m⁻¹. Calculate the period of oscillation in s.',
-          ['0.314', '0.31'], '<strong>M1:</strong> <em>T</em> = 2π√(<em>m</em>/<em>k</em>) = 2π√(0.40 / 160) = 2π × 0.050.<br/><strong>A1:</strong> <em>T</em> = <strong>0.314</strong> s.'),
-        practiceExact('PHYSICS', 'U5', 'WPH15/01', 4, 5, 'Enter surface temperature in K...',
-          'The peak wavelength in the spectrum of a star is 500 nm. Using Wien’s law, calculate the surface temperature of the star in K.',
-          ['5800', '5796', '5790'], '<strong>M1:</strong> <em>λ</em><sub>max</sub><em>T</em> = 2.898 × 10⁻³ m K ⇒ <em>T</em> = 2.898 × 10⁻³ / 5.00 × 10⁻⁷.<br/><strong>A1:</strong> <em>T</em> = <strong>5800</strong> K (5796 K).'),
-
-        // ---------- PHYSICS WPH16: Practical Skills in Physics II ----------
-        practiceExact('PHYSICS', 'U6', 'WPH16/01', 1, 5, 'Enter time constant in s...',
-          'For a discharging capacitor, a graph of ln(<em>V</em>/V) against time <em>t</em> is a straight line with gradient −0.025 s⁻¹. Calculate the time constant <em>RC</em> in s.',
-          ['40'], '<strong>M1:</strong> ln <em>V</em> = ln <em>V</em><sub>0</sub> − <em>t</em>/<em>RC</em>, so gradient = −1/<em>RC</em>.<br/><strong>A1:</strong> <em>RC</em> = 1 / 0.025 = <strong>40</strong> s.'),
-        practiceExact('PHYSICS', 'U6', 'WPH16/01', 2, 5, 'Enter percentage difference...',
-          'An experiment gives a value of 9.62 m s⁻² for <em>g</em>. The accepted value is 9.81 m s⁻². Calculate the percentage difference to 2 significant figures.',
-          ['1.9', '1.94'], '<strong>M1:</strong> % difference = (9.81 − 9.62) / 9.81 × 100%.<br/><strong>A1:</strong> <strong>1.9</strong>%.'),
-        practiceExact('PHYSICS', 'U6', 'WPH16/01', 3, 5, 'Enter percentage uncertainty...',
-          'The density of a cube is found from its mass (±1.0%) and the length of one side (±0.5%). Calculate the percentage uncertainty in the density.',
-          ['2.5', '2.5%'], '<strong>M1:</strong> <em>ρ</em> = <em>m</em>/<em>l</em>³ ⇒ % unc = 1.0% + 3 × 0.5%.<br/><strong>A1:</strong> <strong>2.5</strong>%.'),
-        practiceExact('PHYSICS', 'U6', 'WPH16/01', 4, 5, 'Enter value of n...',
-          'It is suggested that <em>T</em> = <em>kl</em><sup><em>n</em></sup>. A graph of lg <em>T</em> against lg <em>l</em> is a straight line through (−1.0, −0.20) and (0.0, 0.30). Determine <em>n</em>.',
-          ['0.5', '0.50'], '<strong>M1:</strong> lg <em>T</em> = <em>n</em> lg <em>l</em> + lg <em>k</em>, so <em>n</em> = gradient.<br/><strong>A1:</strong> <em>n</em> = 0.50 / 1.0 = <strong>0.50</strong>.'),
-
-        // ---------- CHEMISTRY WCH13: Practical Skills in Chemistry I ----------
-        practiceExact('CHEMISTRY', 'U3', 'WCH13/01', 1, 5, 'Enter mean titre in cm³...',
-          'A student records titres of 24.50 cm³ (rough), 23.80 cm³, 23.70 cm³ and 23.75 cm³. Calculate the mean titre using concordant results only.',
-          ['23.75'], '<strong>M1:</strong> Exclude the rough titre; 23.80, 23.70 and 23.75 are concordant (within 0.10 cm³).<br/><strong>A1:</strong> Mean = 71.25 / 3 = <strong>23.75</strong> cm³.'),
-        practiceExact('CHEMISTRY', 'U3', 'WCH13/01', 2, 5, 'Enter percentage uncertainty...',
-          'A balance reads to ±0.005 g. A mass of 1.25 g is found by difference (two readings). Calculate the percentage uncertainty in the mass.',
-          ['0.8', '0.80'], '<strong>M1:</strong> Total uncertainty = 2 × 0.005 = 0.010 g.<br/><strong>A1:</strong> (0.010 / 1.25) × 100% = <strong>0.80</strong>%.'),
-        practiceExact('CHEMISTRY', 'U3', 'WCH13/01', 3, 5, 'Enter value of x...',
-          'Heating 2.46 g of hydrated magnesium sulfate, MgSO<sub>4</sub>·<em>x</em>H<sub>2</sub>O, to constant mass leaves 1.20 g of anhydrous MgSO<sub>4</sub> (<em>M<sub>r</sub></em> = 120.4; H<sub>2</sub>O = 18.0). Calculate <em>x</em>.',
-          ['7'], '<strong>M1:</strong> <em>n</em>(MgSO<sub>4</sub>) = 1.20 / 120.4 = 0.00997 mol; <em>n</em>(H<sub>2</sub>O) = 1.26 / 18.0 = 0.0700 mol.<br/><strong>A1:</strong> Ratio 0.0700 / 0.00997 = 7.02 ⇒ <em>x</em> = <strong>7</strong>.'),
-        practiceExact('CHEMISTRY', 'U3', 'WCH13/01', 4, 5, 'Enter mass in g...',
-          'When a sample of calcium carbonate reacts completely with excess acid, the mass loss due to CO<sub>2</sub> is 0.88 g (CO<sub>2</sub> = 44.0, CaCO<sub>3</sub> = 100.1). Calculate the mass of CaCO<sub>3</sub> in the sample.',
-          ['2', '2.0', '2.00'], '<strong>M1:</strong> <em>n</em>(CO<sub>2</sub>) = 0.88 / 44.0 = 0.020 mol = <em>n</em>(CaCO<sub>3</sub>).<br/><strong>A1:</strong> Mass = 0.020 × 100.1 = <strong>2.00</strong> g.'),
-
-        // ---------- CHEMISTRY WCH14: Rates, Equilibria and Further Organic Chemistry ----------
-        practiceExact('CHEMISTRY', 'U4', 'WCH14/01', 1, 5, 'Enter pH...',
-          'Calculate the pH of 0.025 mol dm⁻³ hydrochloric acid to 2 decimal places.',
-          ['1.6', '1.60'], '<strong>M1:</strong> Strong acid, [H⁺] = 0.025 mol dm⁻³; pH = −log₁₀(0.025).<br/><strong>A1:</strong> pH = <strong>1.60</strong>.'),
-        practiceExact('CHEMISTRY', 'U4', 'WCH14/01', 2, 5, 'Enter pH...',
-          'Ethanoic acid has <em>K<sub>a</sub></em> = 1.74 × 10⁻⁵ mol dm⁻³. Calculate the pH of a 0.100 mol dm⁻³ solution to 2 decimal places.',
-          ['2.88', '2.9'], '<strong>M1:</strong> [H⁺] = √(<em>K<sub>a</sub></em> × [HA]) = √(1.74 × 10⁻⁶) = 1.32 × 10⁻³ mol dm⁻³.<br/><strong>A1:</strong> pH = <strong>2.88</strong>.'),
-        practiceExact('CHEMISTRY', 'U4', 'WCH14/01', 3, 5, 'Enter Kc...',
-          'For H<sub>2</sub>(g) + I<sub>2</sub>(g) ⇌ 2HI(g), the equilibrium concentrations are [H<sub>2</sub>] = 0.010, [I<sub>2</sub>] = 0.010 and [HI] = 0.070 mol dm⁻³. Calculate <em>K<sub>c</sub></em>.',
-          ['49'], '<strong>M1:</strong> <em>K<sub>c</sub></em> = [HI]² / ([H<sub>2</sub>][I<sub>2</sub>]) = 0.0049 / 0.00010.<br/><strong>A1:</strong> <em>K<sub>c</sub></em> = <strong>49</strong> (no units).'),
-        practiceExact('CHEMISTRY', 'U4', 'WCH14/01', 4, 5, 'Enter rate constant...',
-          'The rate equation is rate = <em>k</em>[A]²[B]. When [A] = 0.20 and [B] = 0.30 mol dm⁻³, the rate is 3.6 × 10⁻³ mol dm⁻³ s⁻¹. Calculate <em>k</em> in dm⁶ mol⁻² s⁻¹.',
-          ['0.3', '0.30'], '<strong>M1:</strong> <em>k</em> = 3.6 × 10⁻³ / (0.20² × 0.30) = 3.6 × 10⁻³ / 0.012.<br/><strong>A1:</strong> <em>k</em> = <strong>0.30</strong> dm⁶ mol⁻² s⁻¹.'),
-
-        // ---------- CHEMISTRY WCH15: Transition Metals and Organic Nitrogen Chemistry ----------
-        practiceExact('CHEMISTRY', 'U5', 'WCH15/01', 1, 5, 'Enter E⦵cell in V...',
-          'Given <em>E</em><sup>⦵</sup>(Zn²⁺/Zn) = −0.76 V and <em>E</em><sup>⦵</sup>(Cu²⁺/Cu) = +0.34 V, calculate the standard e.m.f. of the zinc–copper cell.',
-          ['1.1', '1.10'], '<strong>M1:</strong> <em>E</em><sup>⦵</sup><sub>cell</sub> = <em>E</em><sup>⦵</sup>(positive electrode) − <em>E</em><sup>⦵</sup>(negative electrode) = 0.34 − (−0.76).<br/><strong>A1:</strong> <strong>+1.10</strong> V.'),
-        practiceExact('CHEMISTRY', 'U5', 'WCH15/01', 2, 5, 'Enter concentration in mol dm⁻³...',
-          '25.0 cm³ of an Fe²⁺ solution reacts with 22.0 cm³ of 0.0200 mol dm⁻³ KMnO<sub>4</sub> in acid: MnO<sub>4</sub>⁻ + 8H⁺ + 5Fe²⁺ → Mn²⁺ + 5Fe³⁺ + 4H<sub>2</sub>O. Calculate [Fe²⁺].',
-          ['0.088', '0.0880'], '<strong>M1:</strong> <em>n</em>(MnO<sub>4</sub>⁻) = 0.0220 × 0.0200 = 4.40 × 10⁻⁴ mol ⇒ <em>n</em>(Fe²⁺) = 2.20 × 10⁻³ mol.<br/><strong>A1:</strong> [Fe²⁺] = 2.20 × 10⁻³ / 0.0250 = <strong>0.0880</strong> mol dm⁻³.'),
-        practiceExact('CHEMISTRY', 'U5', 'WCH15/01', 3, 5, 'Enter oxidation number...',
-          'Deduce the oxidation number of chromium in the dichromate(VI) ion, Cr<sub>2</sub>O<sub>7</sub>²⁻.',
-          ['6', '+6'], '<strong>M1:</strong> 2Cr + 7(−2) = −2 ⇒ 2Cr = +12.<br/><strong>A1:</strong> Cr = <strong>+6</strong>.'),
-        practiceExact('CHEMISTRY', 'U5', 'WCH15/01', 4, 5, 'Enter mass of copper in g...',
-          'Cu²⁺ ions in a 25.0 cm³ sample liberate iodine (2Cu²⁺ + 4I⁻ → 2CuI + I<sub>2</sub>), which reacts with 20.0 cm³ of 0.100 mol dm⁻³ Na<sub>2</sub>S<sub>2</sub>O<sub>3</sub> (I<sub>2</sub> + 2S<sub>2</sub>O<sub>3</sub>²⁻ → 2I⁻ + S<sub>4</sub>O<sub>6</sub>²⁻). Calculate the mass of copper in the sample (Cu = 63.5).',
-          ['0.127'], '<strong>M1:</strong> <em>n</em>(S<sub>2</sub>O<sub>3</sub>²⁻) = 2.00 × 10⁻³ mol; Cu²⁺ : S<sub>2</sub>O<sub>3</sub>²⁻ = 1 : 1.<br/><strong>A1:</strong> Mass = 2.00 × 10⁻³ × 63.5 = <strong>0.127</strong> g.'),
-
-        // ---------- CHEMISTRY WCH16: Practical Skills in Chemistry II ----------
-        practiceExact('CHEMISTRY', 'U6', 'WCH16/01', 1, 5, 'Enter Rf value...',
-          'In thin-layer chromatography a spot travels 3.2 cm while the solvent front travels 8.0 cm from the baseline. Calculate the <em>R</em><sub>f</sub> value.',
-          ['0.4', '0.40'], '<strong>M1:</strong> <em>R</em><sub>f</sub> = distance moved by spot / distance moved by solvent = 3.2 / 8.0.<br/><strong>A1:</strong> <strong>0.40</strong>.'),
-        practiceExact('CHEMISTRY', 'U6', 'WCH16/01', 2, 5, 'Enter relative rate in s⁻¹...',
-          'In an iodine clock experiment the blue-black colour appears after 40 s. Calculate the relative initial rate, 1/<em>t</em>, in s⁻¹.',
-          ['0.025'], '<strong>M1:</strong> Relative rate ∝ 1/<em>t</em> = 1 / 40.<br/><strong>A1:</strong> <strong>0.025</strong> s⁻¹.'),
-        practiceExact('CHEMISTRY', 'U6', 'WCH16/01', 3, 5, 'Enter order...',
-          'When the concentration of reactant X is doubled at constant temperature, the initial rate increases by a factor of four. Deduce the order of reaction with respect to X.',
-          ['2', 'second'], '<strong>M1:</strong> Rate ∝ [X]<sup><em>n</em></sup> ⇒ 2<sup><em>n</em></sup> = 4.<br/><strong>A1:</strong> <em>n</em> = <strong>2</strong> (second order).'),
-        practiceExact('CHEMISTRY', 'U6', 'WCH16/01', 4, 5, 'Enter percentage uncertainty...',
-          'A thermometer reads to ±0.5 °C. A temperature rise of 12.5 °C is calculated from two readings. Calculate the percentage uncertainty in the temperature rise.',
-          ['8', '8%'], '<strong>M1:</strong> Total uncertainty = 2 × 0.5 = 1.0 °C.<br/><strong>A1:</strong> (1.0 / 12.5) × 100% = <strong>8</strong>%.'),
-
-        // ---------- BIOLOGY WBI13: Practical Skills in Biology I ----------
-        practiceExact('BIOLOGY', 'U3', 'WBI13/01', 1, 5, 'Enter rate in cm³ min⁻¹...',
-          'An aquatic plant releases 2.4 cm³ of oxygen in 4.0 minutes. Calculate the mean rate of oxygen production in cm³ min⁻¹.',
-          ['0.6', '0.60'], '<strong>M1:</strong> Rate = volume / time = 2.4 / 4.0.<br/><strong>A1:</strong> <strong>0.60</strong> cm³ min⁻¹.'),
-        practiceExact('BIOLOGY', 'U3', 'WBI13/01', 2, 5, 'Enter length in μm...',
-          '40 eyepiece graticule divisions line up with 25 stage micrometer divisions, each 10 μm. A cell measures 12 eyepiece divisions. Calculate the actual length of the cell in μm.',
-          ['75'], '<strong>M1:</strong> 1 eyepiece division = (25 × 10) / 40 = 6.25 μm.<br/><strong>A1:</strong> 12 × 6.25 = <strong>75</strong> μm.'),
-        practiceExact('BIOLOGY', 'U3', 'WBI13/01', 3, 5, 'Enter percentage change...',
-          'A potato cylinder has a mass of 2.50 g before and 2.20 g after soaking in sucrose solution. Calculate the percentage change in mass.',
-          ['-12', '−12', '12'], '<strong>M1:</strong> % change = (2.20 − 2.50) / 2.50 × 100%.<br/><strong>A1:</strong> <strong>−12</strong>%.'),
-        practiceExact('BIOLOGY', 'U3', 'WBI13/01', 4, 5, 'Enter rate in s⁻¹...',
-          'An enzyme reaction reaches its end point in 25 s. Calculate the rate of reaction as 1/time in s⁻¹.',
-          ['0.04', '0.040'], '<strong>M1:</strong> Rate = 1 / <em>t</em> = 1 / 25.<br/><strong>A1:</strong> <strong>0.040</strong> s⁻¹.'),
-
-        // ---------- BIOLOGY WBI14: Energy, Environment, Microbiology and Immunity ----------
-        practiceExact('BIOLOGY', 'U4', 'WBI14/01', 1, 5, 'Enter NPP in kJ m⁻² yr⁻¹...',
-          'Grassland producers have a gross primary productivity of 25 000 kJ m⁻² yr⁻¹ and respiratory losses of 15 500 kJ m⁻² yr⁻¹. Calculate the net primary productivity.',
-          ['9500'], '<strong>M1:</strong> NPP = GPP − R = 25 000 − 15 500.<br/><strong>A1:</strong> <strong>9500</strong> kJ m⁻² yr⁻¹.'),
-        practiceExact('BIOLOGY', 'U4', 'WBI14/01', 2, 5, 'Enter efficiency in %...',
-          'Primary consumers obtain 950 kJ m⁻² yr⁻¹ from producers with an NPP of 9500 kJ m⁻² yr⁻¹. Calculate the percentage efficiency of energy transfer.',
-          ['10', '10%'], '<strong>M1:</strong> Efficiency = (950 / 9500) × 100%.<br/><strong>A1:</strong> <strong>10</strong>%.'),
-        practiceExact('BIOLOGY', 'U4', 'WBI14/01', 3, 5, 'Enter number of bacteria...',
-          'A culture starts with 100 bacterial cells, and the population doubles every 20 minutes during the exponential phase. Calculate the number of cells after 2 hours.',
-          ['6400'], '<strong>M1:</strong> Generations = 120 / 20 = 6; <em>N</em> = <em>N</em><sub>0</sub> × 2<sup><em>n</em></sup> = 100 × 2⁶.<br/><strong>A1:</strong> <strong>6400</strong> cells.'),
-        practiceExact('BIOLOGY', 'U4', 'WBI14/01', 4, 5, 'Enter cells in millions per cm³...',
-          '0.1 cm³ of a 10⁻⁵ dilution of a culture is spread on agar and 48 colonies grow. Calculate the number of bacteria in the original culture, in millions per cm³.',
-          ['48'], '<strong>M1:</strong> Cells per cm³ = 48 × 10⁵ / 0.1 = 4.8 × 10⁷.<br/><strong>A1:</strong> <strong>48</strong> million cm⁻³.'),
-
-        // ---------- BIOLOGY WBI15: Respiration, Internal Environment, Coordination and Gene Technology ----------
-        practiceExact('BIOLOGY', 'U5', 'WBI15/01', 1, 5, 'Enter RQ...',
-          'Respiration of the lipid triolein: C<sub>57</sub>H<sub>104</sub>O<sub>6</sub> + 80O<sub>2</sub> → 57CO<sub>2</sub> + 52H<sub>2</sub>O. Calculate the respiratory quotient to 2 decimal places.',
-          ['0.71', '0.713'], '<strong>M1:</strong> RQ = CO<sub>2</sub> produced / O<sub>2</sub> consumed = 57 / 80.<br/><strong>A1:</strong> <strong>0.71</strong>.'),
-        practiceExact('BIOLOGY', 'U5', 'WBI15/01', 2, 5, 'Enter speed in m s⁻¹...',
-          'An action potential travels 0.30 m along a myelinated axon in 2.5 ms. Calculate the conduction speed in m s⁻¹.',
-          ['120'], '<strong>M1:</strong> Speed = 0.30 / (2.5 × 10⁻³).<br/><strong>A1:</strong> <strong>120</strong> m s⁻¹.'),
-        practiceExact('BIOLOGY', 'U5', 'WBI15/01', 3, 5, 'Enter number of DNA molecules...',
-          'PCR starts with a single double-stranded DNA molecule. Assuming 100% efficiency, calculate the number of copies after 10 cycles.',
-          ['1024'], '<strong>M1:</strong> Copies = 2<sup><em>n</em></sup> = 2¹⁰.<br/><strong>A1:</strong> <strong>1024</strong>.'),
-        practiceExact('BIOLOGY', 'U5', 'WBI15/01', 4, 5, 'Enter percentage reabsorbed...',
-          'The glomerular filtration rate is 125 cm³ min⁻¹ and urine is produced at 1.0 cm³ min⁻¹. Calculate the percentage of filtrate reabsorbed, to 1 decimal place.',
-          ['99.2'], '<strong>M1:</strong> Reabsorbed = 125 − 1.0 = 124 cm³ min⁻¹; (124 / 125) × 100%.<br/><strong>A1:</strong> <strong>99.2</strong>%.'),
-
-        // ---------- BIOLOGY WBI16: Practical Skills in Biology II ----------
-        practiceExact('BIOLOGY', 'U6', 'WBI16/01', 1, 5, 'Enter degrees of freedom...',
-          'A dihybrid cross produces offspring in four phenotypic classes. State the number of degrees of freedom for a chi-squared test.',
-          ['3'], '<strong>M1:</strong> Degrees of freedom = number of categories − 1 = 4 − 1.<br/><strong>A1:</strong> <strong>3</strong>.'),
-        practiceExact('BIOLOGY', 'U6', 'WBI16/01', 2, 5, 'Enter χ² value...',
-          'Observed numbers in two categories are 60 and 40; the expected numbers are 50 and 50. Calculate χ².',
-          ['4', '4.0'], '<strong>M1:</strong> χ² = Σ(<em>O</em> − <em>E</em>)² / <em>E</em> = 100/50 + 100/50.<br/><strong>A1:</strong> <strong>4.0</strong>.'),
-        practiceExact('BIOLOGY', 'U6', 'WBI16/01', 3, 5, 'Enter Q10...',
-          'The rate of an enzyme-controlled reaction is 9 units at 20 °C and 18 units at 30 °C. Calculate the temperature coefficient, <em>Q</em><sub>10</sub>.',
-          ['2', '2.0'], '<strong>M1:</strong> <em>Q</em><sub>10</sub> = rate at (<em>t</em> + 10) / rate at <em>t</em> = 18 / 9.<br/><strong>A1:</strong> <strong>2.0</strong>.'),
-        practiceExact('BIOLOGY', 'U6', 'WBI16/01', 4, 5, 'Enter percentage cover...',
-          'A point quadrat frame is used 10 times with 10 pins each time. A species is touched by 30 pins in total. Calculate the percentage cover.',
-          ['30', '30%'], '<strong>M1:</strong> % cover = (30 / 100) × 100%.<br/><strong>A1:</strong> <strong>30</strong>%.'),
-
-        // ---------- ECONOMICS WEC13: Business Behaviour ----------
-        practiceExact('ECONOMICS', 'U3', 'WEC13/01', 1, 4, 'Enter concentration ratio in %...',
-          'Total market sales are £800m. The four largest firms have sales of £200m, £150m, £120m and £90m. Calculate the four-firm concentration ratio.',
-          ['70', '70%'], '<strong>M1:</strong> CR<sub>4</sub> = (200 + 150 + 120 + 90) / 800 × 100%.<br/><strong>A1:</strong> <strong>70</strong>%.'),
-        practiceExact('ECONOMICS', 'U3', 'WEC13/01', 2, 4, 'Enter profit in £...',
-          'A firm sells 2000 units at a price of £50. Its average total cost at this output is £42. Calculate the firm’s total profit.',
-          ['16000', '£16000', '16,000'], '<strong>M1:</strong> Profit = (AR − ATC) × Q = (£50 − £42) × 2000.<br/><strong>A1:</strong> <strong>£16,000</strong>.'),
-        practiceRubric('ECONOMICS', 'U3', 'WEC13/01', 3, 14,
-          'Evaluate the likely effects on consumers of a merger between two large firms in an oligopolistic market.',
-          [
-            { code: 'KAA1', text: 'Explains increased market concentration and market power (price setting above MC).', keywords: ['market power', 'concentration', 'price', 'monopoly'] },
-            { code: 'KAA2', text: 'Analyses economies of scale lowering average costs, with possible lower prices.', keywords: ['economies of scale', 'average cost', 'lower prices'] },
-            { code: 'EV1', text: 'Evaluates regulation (competition authority), contestability and barriers to entry.', keywords: ['regulation', 'contestable', 'barriers', 'competition'] },
-            { code: 'EV2', text: 'Evaluates dynamic efficiency vs X-inefficiency and reduced consumer choice.', keywords: ['dynamic efficiency', 'x-inefficiency', 'choice', 'innovation'] }
-          ],
-          '<strong>KAA (8m):</strong> A merger raises the concentration ratio and market power, allowing higher prices and reduced choice, though scale economies may cut costs.<br/><strong>Evaluation (6m):</strong> Outcome depends on regulation, contestability, whether cost savings are passed on, and the risk of X-inefficiency.'),
-
-        // ---------- ECONOMICS WEC14: Developments in the Global Economy ----------
-        practiceExact('ECONOMICS', 'U4', 'WEC14/01', 1, 4, 'Enter terms of trade index...',
-          'A country’s index of export prices is 120 and its index of import prices is 96. Calculate its terms of trade index.',
-          ['125'], '<strong>M1:</strong> Terms of trade = (index of export prices / index of import prices) × 100 = (120 / 96) × 100.<br/><strong>A1:</strong> <strong>125</strong>.'),
-        practiceExact('ECONOMICS', 'U4', 'WEC14/01', 2, 4, 'Enter balance in £bn...',
-          'A country has a trade in goods balance of −£40bn, trade in services +£25bn, primary income −£5bn and secondary income −£3bn. Calculate the current account balance in £bn.',
-          ['-23', '−23', '-£23bn'], '<strong>M1:</strong> Current account = −40 + 25 − 5 − 3.<br/><strong>A1:</strong> <strong>−£23bn</strong> (deficit).'),
-        practiceRubric('ECONOMICS', 'U4', 'WEC14/01', 3, 14,
-          'Evaluate the likely impact of imposing import tariffs on a developing economy.',
-          [
-            { code: 'KAA1', text: 'Explains a tariff raising import prices and protecting domestic (infant) industries.', keywords: ['tariff', 'infant industry', 'import', 'domestic'] },
-            { code: 'KAA2', text: 'Analyses government revenue, employment and current account effects.', keywords: ['revenue', 'employment', 'current account'] },
-            { code: 'EV1', text: 'Evaluates retaliation, WTO rules and the loss of comparative advantage.', keywords: ['retaliation', 'wto', 'comparative advantage'] },
-            { code: 'EV2', text: 'Evaluates higher consumer prices, inefficiency and deadweight loss.', keywords: ['consumer', 'inefficiency', 'deadweight', 'prices'] }
-          ],
-          '<strong>KAA (8m):</strong> Tariffs raise import prices, shift demand to domestic producers, raise revenue and may improve the current account.<br/><strong>Evaluation (6m):</strong> Retaliation, WTO constraints, higher costs for consumers and firms using imported inputs, and protected firms becoming inefficient.'),
-
-        // ---------- BUSINESS WBS13: Business Decisions and Strategy ----------
-        practiceExact('BUSINESS', 'U3', 'WBS13/01', 1, 4, 'Enter ARR in %...',
-          'A project costs £200 000. Over 5 years it generates a total net return, after deducting the initial cost, of £150 000. Calculate the average rate of return (ARR).',
-          ['15', '15%'], '<strong>M1:</strong> Average annual return = £150 000 / 5 = £30 000.<br/><strong>A1:</strong> ARR = (£30 000 / £200 000) × 100% = <strong>15</strong>%.'),
-        practiceExact('BUSINESS', 'U3', 'WBS13/01', 2, 4, 'Enter payback period in years...',
-          'An investment costs £120 000 and generates net cash inflows of £40 000 per year. Calculate the payback period.',
-          ['3', '3 years'], '<strong>M1:</strong> Payback = initial cost / annual net cash inflow = £120 000 / £40 000.<br/><strong>A1:</strong> <strong>3</strong> years.'),
-        practiceRubric('BUSINESS', 'U3', 'WBS13/01', 3, 12,
-          'Assess the usefulness of the Ansoff matrix to a business choosing a growth strategy.',
-          [
-            { code: 'K1', text: 'Identifies the four strategies: market penetration, market development, product development, diversification.', keywords: ['penetration', 'market development', 'product development', 'diversification'] },
-            { code: 'An2', text: 'Analyses how risk rises as the business moves away from existing products and markets.', keywords: ['risk', 'existing', 'new market'] },
-            { code: 'Ev2', text: 'Evaluates limitations: ignores competitors, finance and external factors; only a starting point.', keywords: ['competitor', 'limitation', 'however', 'depends'] }
-          ],
-          '<strong>K/App/An (8m):</strong> Structures strategic options and their relative risk, helping managers allocate resources.<br/><strong>Evaluation (4m):</strong> It is a simplification that ignores competitor actions, finance and the external environment.'),
-
-        // ---------- BUSINESS WBS14: Global Business ----------
-        practiceExact('BUSINESS', 'U4', 'WBS14/01', 1, 4, 'Enter price in $...',
-          'A UK firm sells a product for £50. The exchange rate is £1 = $1.25. Calculate the price of the product in US dollars.',
-          ['62.5', '62.50', '$62.50'], '<strong>M1:</strong> Price in $ = £50 × 1.25.<br/><strong>A1:</strong> <strong>$62.50</strong>.'),
-        practiceExact('BUSINESS', 'U4', 'WBS14/01', 2, 4, 'Enter percentage growth...',
-          'A multinational’s sales in an emerging market rise from $2.0m to $2.6m in one year. Calculate the percentage growth in sales.',
-          ['30', '30%'], '<strong>M1:</strong> % change = (2.6 − 2.0) / 2.0 × 100%.<br/><strong>A1:</strong> <strong>30</strong>%.'),
-        practiceRubric('BUSINESS', 'U4', 'WBS14/01', 3, 12,
-          'Assess the benefits to a multinational corporation of adopting a glocalisation strategy.',
-          [
-            { code: 'K1', text: 'Defines glocalisation: adapting a global product to local tastes, culture and laws.', keywords: ['glocalisation', 'local', 'culture', 'adapt'] },
-            { code: 'An2', text: 'Analyses higher local sales and brand acceptance compared with standardisation.', keywords: ['sales', 'brand', 'standardisation', 'acceptance'] },
-            { code: 'Ev2', text: 'Evaluates higher costs, loss of economies of scale and brand consistency.', keywords: ['cost', 'economies of scale', 'however', 'depends'] }
-          ],
-          '<strong>K/App/An (8m):</strong> Meeting local preferences increases demand and avoids cultural mistakes.<br/><strong>Evaluation (4m):</strong> Adaptation raises costs and reduces economies of scale compared with a global standardised strategy.'),
-
-        // ---------- GEOGRAPHY WGE02: Geographical Investigations ----------
-        practiceRubric('GEOGRAPHY', 'U2', 'WGE02/01', 1, 6,
-          'Explain one sampling strategy suitable for investigating changes in beach sediment size along a stretch of coastline.',
-          [
-            { code: 'AO1', text: 'Identifies systematic, random or stratified sampling with a clear method.', keywords: ['systematic', 'random', 'stratified', 'transect', 'interval'] },
-            { code: 'AO2', text: 'Explains why it is representative and reduces bias along the coast.', keywords: ['representative', 'bias', 'reliable'] }
-          ],
-          '<strong>AO1/AO2 (6m):</strong> e.g. systematic sampling at fixed intervals along transects ensures even coverage of the beach and reduces bias.'),
-        practiceRubric('GEOGRAPHY', 'U2', 'WGE02/01', 2, 12,
-          'Assess the factors that influence the choice of coastal management strategy for a stretch of coastline.',
-          [
-            { code: 'AO1', text: 'Identifies hard engineering, soft engineering and managed realignment.', keywords: ['hard engineering', 'soft engineering', 'realignment', 'hold the line'] },
-            { code: 'AO2-1', text: 'Analyses cost–benefit, land value, environmental and social factors.', keywords: ['cost', 'benefit', 'value', 'environment'] },
-            { code: 'AO2-2', text: 'Reaches a supported judgement on the most important factor.', keywords: ['however', 'extent', 'overall', 'depends'] }
-          ],
-          '<strong>AO1/AO2 (12m):</strong> Weighs economic value of land and assets, cost–benefit analysis, environmental impact and stakeholder conflict in selecting a strategy.'),
-
-        // ---------- GEOGRAPHY WGE03: Contested Planet ----------
-        practiceRubric('GEOGRAPHY', 'U3', 'WGE03/01', 1, 6,
-          'Explain why levels of energy security vary between countries.',
-          [
-            { code: 'AO1', text: 'Identifies physical availability of energy resources and the energy mix.', keywords: ['resources', 'reserves', 'energy mix', 'availability'] },
-            { code: 'AO2', text: 'Explains import dependency, wealth, technology and geopolitics.', keywords: ['import', 'technology', 'wealth', 'political'] }
-          ],
-          '<strong>AO1/AO2 (6m):</strong> Domestic reserves, a diverse energy mix, wealth to buy and develop technology, and stable trading relationships all increase energy security.'),
-        practiceRubric('GEOGRAPHY', 'U3', 'WGE03/01', 2, 12,
-          'Assess the extent to which conflicts over water resources are likely to increase in the future.',
-          [
-            { code: 'AO1', text: 'Identifies physical and human causes of water insecurity (climate change, population growth).', keywords: ['climate change', 'population', 'demand', 'scarcity'] },
-            { code: 'AO2-1', text: 'Analyses transboundary rivers and competing users (agriculture, industry, domestic).', keywords: ['transboundary', 'river', 'dam', 'agriculture'] },
-            { code: 'AO2-2', text: 'Reaches a judgement considering cooperation, treaties and technology.', keywords: ['treaty', 'cooperation', 'technology', 'however'] }
-          ],
-          '<strong>AO1/AO2 (12m):</strong> Rising demand and climate stress on shared basins raise conflict risk, balanced against water treaties, desalination and efficiency gains.'),
-
-        // ---------- GEOGRAPHY WGE04: Researching Geography ----------
-        practiceRubric('GEOGRAPHY', 'U4', 'WGE04/01', 1, 6,
-          'Explain how a geographer could assess the reliability of secondary sources used in a research report.',
-          [
-            { code: 'AO1', text: 'Identifies source origin, date, author purpose and methodology.', keywords: ['source', 'date', 'author', 'methodology'] },
-            { code: 'AO2', text: 'Explains bias, cross-referencing (triangulation) and sample size.', keywords: ['bias', 'triangulation', 'cross-reference', 'sample'] }
-          ],
-          '<strong>AO1/AO2 (6m):</strong> Check provenance, currency and purpose of the source, and cross-reference with other data to detect bias.'),
-        practiceRubric('GEOGRAPHY', 'U4', 'WGE04/01', 2, 12,
-          'Assess the value of primary fieldwork compared with secondary research when investigating a geographical question.',
-          [
-            { code: 'AO1', text: 'Identifies types of primary data (measurements, questionnaires) and secondary data (census, reports).', keywords: ['primary', 'secondary', 'questionnaire', 'census'] },
-            { code: 'AO2-1', text: 'Analyses accuracy, control over methods, cost, time and scale.', keywords: ['accuracy', 'cost', 'time', 'scale'] },
-            { code: 'AO2-2', text: 'Reaches a judgement that combining both strengthens conclusions.', keywords: ['combine', 'however', 'overall', 'depends'] }
-          ],
-          '<strong>AO1/AO2 (12m):</strong> Primary data is specific and controlled but limited in scale; secondary data gives wider temporal and spatial context. A balanced judgement favours combining both.')
-      ];
-
-      const VERIFIED_IAL_QUESTIONS = [
-        // ==================== MATHEMATICS: P1 (WMA11/01) ====================
-        {
-          id: 'WMA11_01_Q1', subject: 'MATHS', unit: 'P1', paperCode: 'WMA11/01', examSeries: 'Jan 2023', qNumber: '1', marks: 4, secPerMark: 72,
-          format: 'exact', diagramKey: 'P1_SECTOR', placeholder: 'Enter area in cm²...',
-          question: `<div class="q-subpart"><span>Figure 1 shows a sector <em>OAB</em> of a circle with centre <em>O</em>, radius 8 cm and angle <em>AOB</em> = 0.9 radians. Find the area of sector <em>OAB</em>.</span><span class="q-submarks">(4)</span></div>`,
-          acceptedAnswers: ['28.8', '144/5'],
-          markScheme: `<strong>M1:</strong> <em>A</em> = ½<em>r</em>²<em>θ</em> = ½(8)²(0.9).<br/><strong>A1:</strong> <em>A</em> = <strong>28.8</strong> cm².`
-        },
-        {
-          id: 'WMA11_01_Q4', subject: 'MATHS', unit: 'P1', paperCode: 'WMA11/01', examSeries: 'Jan 2023', qNumber: '4', marks: 5, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter gradient at x = 2...',
-          question: `<div class="q-subpart"><span>A curve has equation <em>y</em> = 3<em>x</em>² − ${frac('16', '<em>x</em>')} + 5, <em>x</em> &gt; 0. Find the gradient of the curve at the point where <em>x</em> = 2.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['16'],
-          markScheme: `<strong>M1:</strong> d<em>y</em>/d<em>x</em> = 6<em>x</em> + 16<em>x</em>⁻².<br/><strong>A1:</strong> At <em>x</em> = 2: 6(2) + 16/4 = 12 + 4 = <strong>16</strong>.`
-        },
-        {
-          id: 'WMA11_01_Q6', subject: 'MATHS', unit: 'P1', paperCode: 'WMA11/01', examSeries: 'Oct 2023', qNumber: '6', marks: 6, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter value of k...',
-          question: `<div class="q-subpart"><span>Given that the quadratic equation 2<em>x</em>² + 8<em>x</em> + <em>k</em> = 0 has equal roots, find the value of the constant <em>k</em>.</span><span class="q-submarks">(6)</span></div>`,
-          acceptedAnswers: ['8'],
-          markScheme: `<strong>M1:</strong> <em>b</em>² − 4<em>ac</em> = 0 ⇒ 8² − 4(2)(<em>k</em>) = 0.<br/><strong>A1:</strong> 64 − 8<em>k</em> = 0 ⇒ <em>k</em> = <strong>8</strong>.`
-        },
-        {
-          id: 'WMA11_01_Q8', subject: 'MATHS', unit: 'P1', paperCode: 'WMA11/01', examSeries: 'May 2023', qNumber: '8', marks: 5, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter value of c...',
-          question: `<div class="q-subpart"><span>The line <em>l</em><sub>1</sub> has equation 3<em>x</em> + 2<em>y</em> − 12 = 0. The line <em>l</em><sub>2</sub> is perpendicular to <em>l</em><sub>1</sub> and passes through the point (6, 1). Given that <em>l</em><sub>2</sub> has equation <em>y</em> = <em>mx</em> + <em>c</em>, find the value of <em>c</em>.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['-3'],
-          markScheme: `<strong>M1:</strong> Gradient of <em>l</em><sub>1</sub> is −3/2, so perpendicular gradient <em>m</em> = 2/3.<br/><strong>A1:</strong> 1 = (2/3)(6) + <em>c</em> ⇒ <em>c</em> = <strong>−3</strong>.`
-        },
-
-        // ==================== MATHEMATICS: P2 (WMA12/01) ====================
-        {
-          id: 'WMA12_01_Q1', subject: 'MATHS', unit: 'P2', paperCode: 'WMA12/01', examSeries: 'Oct 2022', qNumber: '1', marks: 5, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter value of x...',
-          question: `<div class="q-subpart"><span>Solve, giving your answer to 3 significant figures, the equation 3<sup>2<em>x</em>−1</sup> = 20.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['1.86', '1.863'],
-          markScheme: `<strong>M1:</strong> (2<em>x</em> − 1) ln 3 = ln 20 ⇒ 2<em>x</em> − 1 = 2.7268.<br/><strong>A1:</strong> <em>x</em> = <strong>1.86</strong> (3 s.f.).`
-        },
-        {
-          id: 'WMA12_01_Q3', subject: 'MATHS', unit: 'P2', paperCode: 'WMA12/01', examSeries: 'Jan 2024', qNumber: '3', marks: 5, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter sum to infinity...',
-          question: `<div class="q-subpart"><span>A geometric series has first term <em>a</em> = 24 and common ratio <em>r</em> = ${frac('1', '3')}. Find the sum to infinity of the series.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['36'],
-          markScheme: `<strong>M1:</strong> <em>S</em><sub>∞</sub> = <em>a</em> / (1 − <em>r</em>) = 24 / (2/3).<br/><strong>A1:</strong> <em>S</em><sub>∞</sub> = <strong>36</strong>.`
-        },
-        {
-          id: 'WMA12_01_Q5', subject: 'MATHS', unit: 'P2', paperCode: 'WMA12/01', examSeries: 'Jan 2023', qNumber: '5', marks: 5, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter definite integral...',
-          question: `<div class="q-subpart"><span>Evaluate ∫<sub>1</sub><sup>3</sup> (3<em>x</em>² + 2<em>x</em>) d<em>x</em>.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['34'],
-          markScheme: `<strong>M1:</strong> [<em>x</em>³ + <em>x</em>²]<sub>1</sub><sup>3</sup> = (27 + 9) − (1 + 1).<br/><strong>A1:</strong> 36 − 2 = <strong>34</strong>.`
-        },
-        {
-          id: 'WMA12_01_Q7', subject: 'MATHS', unit: 'P2', paperCode: 'WMA12/01', examSeries: 'Oct 2023', qNumber: '7', marks: 5, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter remainder...',
-          question: `<div class="q-subpart"><span>f(<em>x</em>) = 2<em>x</em>³ − 5<em>x</em>² + 4<em>x</em> − 7. Use the remainder theorem to find the remainder when f(<em>x</em>) is divided by (<em>x</em> − 3).</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['14'],
-          markScheme: `<strong>M1:</strong> Remainder = f(3) = 2(27) − 5(9) + 4(3) − 7.<br/><strong>A1:</strong> 54 − 45 + 12 − 7 = <strong>14</strong>.`
-        },
-
-        // ==================== MATHEMATICS: P3 (WMA13/01) ====================
-        {
-          id: 'WMA13_01_Q2', subject: 'MATHS', unit: 'P3', paperCode: 'WMA13/01', examSeries: 'Oct 2022', qNumber: '2', marks: 5, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter gradient at x = 0...',
-          question: `<div class="q-subpart"><span>Given that <em>y</em> = (2<em>x</em> + 1)e<sup>3<em>x</em></sup>, find the exact value of ${frac('d<em>y</em>', 'd<em>x</em>')} when <em>x</em> = 0.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['5'],
-          markScheme: `<strong>M1:</strong> Product rule: 2e<sup>3<em>x</em></sup> + 3(2<em>x</em> + 1)e<sup>3<em>x</em></sup>.<br/><strong>A1:</strong> At <em>x</em> = 0: 2 + 3 = <strong>5</strong>.`
-        },
-        {
-          id: 'WMA13_01_Q4', subject: 'MATHS', unit: 'P3', paperCode: 'WMA13/01', examSeries: 'Jan 2023', qNumber: '4', marks: 5, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter exact value...',
-          question: `<div class="q-subpart"><span>Find the exact value of ∫<sub>0</sub><sup>2</sup> 6e<sup>2<em>x</em></sup> d<em>x</em> in the form <em>a</em>(e<sup>4</sup> − 1), stating the value of the integer <em>a</em>.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['3'],
-          markScheme: `<strong>M1:</strong> [3e<sup>2<em>x</em></sup>]<sub>0</sub><sup>2</sup> = 3e<sup>4</sup> − 3.<br/><strong>A1:</strong> <em>a</em> = <strong>3</strong>.`
-        },
-        {
-          id: 'WMA13_01_Q6', subject: 'MATHS', unit: 'P3', paperCode: 'WMA13/01', examSeries: 'May 2023', qNumber: '6', marks: 5, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter value of x...',
-          question: `<div class="q-subpart"><span>Solve the equation ln(3<em>x</em> − 2) = 2 ln 4, giving your answer as an exact integer.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['6'],
-          markScheme: `<strong>M1:</strong> ln(3<em>x</em> − 2) = ln(4²) ⇒ 3<em>x</em> − 2 = 16.<br/><strong>A1:</strong> 3<em>x</em> = 18 ⇒ <em>x</em> = <strong>6</strong>.`
-        },
-        {
-          id: 'WMA13_01_Q8', subject: 'MATHS', unit: 'P3', paperCode: 'WMA13/01', examSeries: 'Oct 2023', qNumber: '8', marks: 5, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter gradient at x = 1...',
-          question: `<div class="q-subpart"><span>A curve has equation <em>y</em> = ${frac('4<em>x</em>', '<em>x</em> + 1')}. Find the gradient of the curve at the point where <em>x</em> = 1.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['1'],
-          markScheme: `<strong>M1:</strong> Quotient rule: d<em>y</em>/d<em>x</em> = [4(<em>x</em> + 1) − 4<em>x</em>] / (<em>x</em> + 1)² = 4 / (<em>x</em> + 1)².<br/><strong>A1:</strong> At <em>x</em> = 1: 4 / 4 = <strong>1</strong>.`
-        },
-
-        // ==================== MATHEMATICS: P4 (WMA14/01) ====================
-        {
-          id: 'WMA14_01_Q2', subject: 'MATHS', unit: 'P4', paperCode: 'WMA14/01', examSeries: 'Jan 2023', qNumber: '2', marks: 5, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter gradient at t = 2...',
-          question: `<div class="q-subpart"><span>A curve has parametric equations <em>x</em> = <em>t</em>² + 1, <em>y</em> = <em>t</em>³ − 3<em>t</em>. Find the gradient of the curve at the point where <em>t</em> = 2.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['9/4', '2.25'],
-          markScheme: `<strong>M1:</strong> d<em>y</em>/d<em>x</em> = (3<em>t</em>² − 3) / (2<em>t</em>).<br/><strong>A1:</strong> At <em>t</em> = 2: 9 / 4 = <strong>2.25</strong>.`
-        },
-        {
-          id: 'WMA14_01_Q4', subject: 'MATHS', unit: 'P4', paperCode: 'WMA14/01', examSeries: 'May 2023', qNumber: '4', marks: 5, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter coefficient of x²...',
-          question: `<div class="q-subpart"><span>Find the coefficient of <em>x</em>² in the binomial expansion of (1 − 3<em>x</em>)<sup>−2</sup>, |<em>x</em>| &lt; ${frac('1', '3')}.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['27'],
-          markScheme: `<strong>M1:</strong> 1 + (−2)(−3<em>x</em>) + ${frac('(−2)(−3)', '2!')}(−3<em>x</em>)² = 1 + 6<em>x</em> + 27<em>x</em>².<br/><strong>A1:</strong> Coefficient of <em>x</em>² is <strong>27</strong>.`
-        },
-        {
-          id: 'WMA14_01_Q5', subject: 'MATHS', unit: 'P4', paperCode: 'WMA14/01', examSeries: 'Oct 2023', qNumber: '5', marks: 5, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter value of A...',
-          question: `<div class="q-subpart"><span>Given that ${frac('5<em>x</em> + 1', '(<em>x</em> − 1)(<em>x</em> + 2)')} ≡ ${frac('<em>A</em>', '<em>x</em> − 1')} + ${frac('<em>B</em>', '<em>x</em> + 2')}, find the value of the constant <em>A</em>.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['2'],
-          markScheme: `<strong>M1:</strong> 5<em>x</em> + 1 ≡ <em>A</em>(<em>x</em> + 2) + <em>B</em>(<em>x</em> − 1); set <em>x</em> = 1 ⇒ 6 = 3<em>A</em>.<br/><strong>A1:</strong> <em>A</em> = <strong>2</strong>.`
-        },
-        {
-          id: 'WMA14_01_Q7', subject: 'MATHS', unit: 'P4', paperCode: 'WMA14/01', examSeries: 'Jan 2024', qNumber: '7', marks: 5, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter scalar product a · b...',
-          question: `<div class="q-subpart"><span>Relative to a fixed origin <em>O</em>, the points <em>A</em> and <em>B</em> have position vectors <strong>a</strong> = 2<strong>i</strong> − 3<strong>j</strong> + 6<strong>k</strong> and <strong>b</strong> = 4<strong>i</strong> + 2<strong>j</strong> − <strong>k</strong>. Find the scalar product <strong>a</strong> · <strong>b</strong>.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['-4'],
-          markScheme: `<strong>M1:</strong> <strong>a</strong> · <strong>b</strong> = (2)(4) + (−3)(2) + (6)(−1).<br/><strong>A1:</strong> 8 − 6 − 6 = <strong>−4</strong>.`
-        },
-
-        // ==================== MATHEMATICS: M1 (WME01/01) ====================
-        {
-          id: 'WME01_01_Q2', subject: 'MATHS', unit: 'M1', paperCode: 'WME01/01', examSeries: 'Jan 2025', qNumber: '2', marks: 6, secPerMark: 72,
-          format: 'exact', diagramKey: 'M1_VT_GRAPH', placeholder: 'Enter total distance in metres...',
-          question: `<div class="q-subpart"><span>Figure 1 shows the velocity–time graph for the motion of a particle moving along a straight line for 28 s. Find the total distance travelled by the particle.</span><span class="q-submarks">(6)</span></div>`,
-          acceptedAnswers: ['336'],
-          markScheme: `<strong>M1:</strong> Area of trapezium = ½(14 + 28) × 16.<br/><strong>A1:</strong> 21 × 16 = <strong>336</strong> m.`
-        },
-        {
-          id: 'WME01_01_Q1', subject: 'MATHS', unit: 'M1', paperCode: 'WME01/01', examSeries: 'Jan 2023', qNumber: '1', marks: 5, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter speed v in m s⁻¹...',
-          question: `<div class="q-subpart"><span>Two particles <em>P</em> and <em>Q</em>, of masses 3 kg and 5 kg respectively, are moving towards each other in opposite directions along the same straight line on a smooth horizontal plane with speeds 4 m s⁻¹ and 2 m s⁻¹ respectively. They collide directly. Immediately after the collision, the direction of motion of <em>P</em> is reversed and its speed is 1 m s⁻¹. Find the speed of <em>Q</em> immediately after the collision.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['1', '1.0'],
-          markScheme: `<strong>M1:</strong> Conservation of linear momentum (taking <em>P</em>’s initial direction as positive): (3 × 4) − (5 × 2) = −(3 × 1) + 5<em>v</em>.<br/><strong>A1:</strong> 12 − 10 = −3 + 5<em>v</em> ⇒ 5<em>v</em> = 5 ⇒ <em>v</em> = <strong>1</strong> m s⁻¹.`
-        },
-        {
-          id: 'WME01_01_Q3', subject: 'MATHS', unit: 'M1', paperCode: 'WME01/01', examSeries: 'Oct 2023', qNumber: '3', marks: 4, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter coefficient of friction μ...',
-          question: `<div class="q-subpart"><span>A box of mass 5 kg rests in limiting equilibrium on a rough horizontal floor under the action of a horizontal force of magnitude 14.7 N. Taking <em>g</em> = 9.8 m s⁻², find the coefficient of friction between the box and the floor.</span><span class="q-submarks">(4)</span></div>`,
-          acceptedAnswers: ['0.3', '0.30', '3/10'],
-          markScheme: `<strong>M1:</strong> Normal reaction <em>R</em> = 5<em>g</em> = 49 N; limiting friction <em>F</em> = <em>μR</em> = 14.7 N.<br/><strong>A1:</strong> <em>μ</em> = 14.7 / 49 = <strong>0.3</strong>.`
-        },
-        {
-          id: 'WME01_01_Q4', subject: 'MATHS', unit: 'M1', paperCode: 'WME01/01', examSeries: 'May 2023', qNumber: '4', marks: 5, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter magnitude of resultant force in N...',
-          question: `<div class="q-subpart"><span>A particle <em>P</em> of mass 2 kg moves under the action of two constant forces <strong>F</strong><sub>1</sub> = (3<strong>i</strong> − 5<strong>j</strong>) N and <strong>F</strong><sub>2</sub> = (5<strong>i</strong> + 11<strong>j</strong>) N. Find the magnitude of the acceleration of <em>P</em>, in m s⁻².</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['5', '5.0'],
-          markScheme: `<strong>M1:</strong> Resultant force <strong>R</strong> = <strong>F</strong><sub>1</sub> + <strong>F</strong><sub>2</sub> = (8<strong>i</strong> + 6<strong>j</strong>) N, so |<strong>R</strong>| = √(8² + 6²) = 10 N.<br/><strong>A1:</strong> Using <em>F</em> = <em>ma</em>: <em>a</em> = 10 / 2 = <strong>5</strong> m s⁻².`
-        },
-
-        // ==================== MATHEMATICS: S1 (WMS01/01) ====================
-        {
-          id: 'WMS01_01_Q1', subject: 'MATHS', unit: 'S1', paperCode: 'WMS01/01', examSeries: 'Jan 2024', qNumber: '1', marks: 5, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter P(A ∪ B)...',
-          question: `<div class="q-subpart"><span>Events <em>A</em> and <em>B</em> are independent with P(<em>A</em>) = 0.4 and P(<em>B</em>) = 0.35. Find P(<em>A</em> ∪ <em>B</em>).</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['0.61'],
-          markScheme: `<strong>M1:</strong> P(<em>A</em> ∩ <em>B</em>) = 0.4 × 0.35 = 0.14; P(<em>A</em> ∪ <em>B</em>) = 0.4 + 0.35 − 0.14.<br/><strong>A1:</strong> <strong>0.61</strong>.`
-        },
-        {
-          id: 'WMS01_01_Q2', subject: 'MATHS', unit: 'S1', paperCode: 'WMS01/01', examSeries: 'Oct 2022', qNumber: '2', marks: 5, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter E(X)...',
-          question: `<div class="q-subpart"><span>A discrete random variable <em>X</em> takes values 1, 2, 3 and 4 with probabilities 0.1, 0.3, 0.4 and 0.2 respectively. Find E(<em>X</em>).</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['2.7'],
-          markScheme: `<strong>M1:</strong> E(<em>X</em>) = 1(0.1) + 2(0.3) + 3(0.4) + 4(0.2).<br/><strong>A1:</strong> 0.1 + 0.6 + 1.2 + 0.8 = <strong>2.7</strong>.`
-        },
-        {
-          id: 'WMS01_01_Q4', subject: 'MATHS', unit: 'S1', paperCode: 'WMS01/01', examSeries: 'Jan 2023', qNumber: '4', marks: 5, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter Var(2X + 3)...',
-          question: `<div class="q-subpart"><span>A random variable <em>X</em> has mean 5 and variance 4. Find Var(2<em>X</em> + 3).</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['16'],
-          markScheme: `<strong>M1:</strong> Var(<em>aX</em> + <em>b</em>) = <em>a</em>²Var(<em>X</em>) = 2² × 4.<br/><strong>A1:</strong> 4 × 4 = <strong>16</strong>.`
-        },
-        {
-          id: 'WMS01_01_Q6', subject: 'MATHS', unit: 'S1', paperCode: 'WMS01/01', examSeries: 'May 2023', qNumber: '6', marks: 5, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter gradient b...',
-          question: `<div class="q-subpart"><span>For a bivariate data set, <em>S<sub>xx</sub></em> = 40 and <em>S<sub>xy</sub></em> = 30. Find the gradient <em>b</em> of the regression line of <em>y</em> on <em>x</em>.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['0.75', '3/4'],
-          markScheme: `<strong>M1:</strong> <em>b</em> = <em>S<sub>xy</sub></em> / <em>S<sub>xx</sub></em> = 30 / 40.<br/><strong>A1:</strong> <strong>0.75</strong>.`
-        },
-
-        // ==================== MATHEMATICS: D1 (WDM11/01) ====================
-        {
-          id: 'WDM11_01_Q3', subject: 'MATHS', unit: 'D1', paperCode: 'WDM11/01', examSeries: 'Jan 2023', qNumber: '3', marks: 5, secPerMark: 72,
-          format: 'exact', diagramKey: 'D1_PRIMS_NET', placeholder: 'Enter minimum spanning tree weight...',
-          question: `<div class="q-subpart"><span>Figure 1 shows a weighted network. Use <strong>Prim’s algorithm</strong>, starting at vertex A, to find the weight of a minimum spanning tree for the network.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['25', '25 units'],
-          markScheme: `<strong>M1:</strong> Start at A; order of arcs added: AB (7), BC (4), BD (6), DF (3), DE (5).<br/><strong>A1:</strong> Total weight of minimum spanning tree = 7 + 4 + 6 + 3 + 5 = <strong>25</strong>.`
-        },
-        {
-          id: 'WDM11_01_Q1', subject: 'MATHS', unit: 'D1', paperCode: 'WDM11/01', examSeries: 'Oct 2022', qNumber: '1', marks: 4, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter minimum number of bins...',
-          question: `<div class="q-subpart"><span>The weights, in kg, of eight packages are: 11, 8, 14, 6, 9, 12, 7, 5. Use the <strong>first-fit decreasing</strong> bin packing algorithm to determine the number of bins of capacity 25 kg required.</span><span class="q-submarks">(4)</span></div>`,
-          acceptedAnswers: ['4', '4 bins'],
-          markScheme: `<strong>M1:</strong> Sort descending: 14, 12, 11, 9, 8, 7, 6, 5.<br/><strong>A1:</strong> Bin 1: 14 + 11 = 25; Bin 2: 12 + 9 = 21; Bin 3: 8 + 7 + 6 = 21; Bin 4: 5 ⇒ <strong>4</strong> bins.`
-        },
-        {
-          id: 'WDM11_01_Q4', subject: 'MATHS', unit: 'D1', paperCode: 'WDM11/01', examSeries: 'Jan 2024', qNumber: '4', marks: 6, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter maximum value of P...',
-          question: `<div class="q-subpart"><span>Maximise <em>P</em> = 4<em>x</em> + 3<em>y</em> subject to <em>x</em> + <em>y</em> ≤ 10, 2<em>x</em> + <em>y</em> ≤ 16, <em>x</em> ≥ 0, <em>y</em> ≥ 0.</span><span class="q-submarks">(6)</span></div>`,
-          acceptedAnswers: ['36'],
-          markScheme: `<strong>M1:</strong> Intersection of <em>x</em> + <em>y</em> = 10 and 2<em>x</em> + <em>y</em> = 16 gives (6, 4).<br/><strong>A1:</strong> Vertices (0,10)→30, (8,0)→32, (6,4)→4(6)+3(4) = <strong>36</strong>.`
-        },
-        {
-          id: 'WDM11_01_Q2', subject: 'MATHS', unit: 'D1', paperCode: 'WDM11/01', examSeries: 'May 2023', qNumber: '2', marks: 5, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter number of comparisons in first pass...',
-          question: `<div class="q-subpart"><span>A list of 7 numbers is to be sorted into ascending order using a bubble sort. State the number of comparisons made during the first pass through the list.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['6'],
-          markScheme: `<strong>M1:</strong> For a list of <em>n</em> items, the first pass of bubble sort makes <em>n</em> − 1 adjacent comparisons.<br/><strong>A1:</strong> 7 − 1 = <strong>6</strong> comparisons.`
-        },
-
-        // ==================== FURTHER MATHEMATICS: FP1, FP2, FP3 ====================
-        {
-          id: 'WFM01_01_Q1', subject: 'FURTHER_MATHS', unit: 'FP1', paperCode: 'WFM01/01', examSeries: 'Jan 2023', qNumber: '1', marks: 5, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter modulus |z|...',
-          question: `<div class="q-subpart"><span>Given that <em>z</em> = 5 − 12i, find the exact value of |<em>z</em>|.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['13'],
-          markScheme: `<strong>M1:</strong> |<em>z</em>| = √(5² + (−12)²) = √169.<br/><strong>A1:</strong> <strong>13</strong>.`
-        },
-        {
-          id: 'WFM01_01_Q3', subject: 'FURTHER_MATHS', unit: 'FP1', paperCode: 'WFM01/01', examSeries: 'May 2023', qNumber: '3', marks: 5, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter value of α² + β²...',
-          question: `<div class="q-subpart"><span>The roots of the quadratic equation 2<em>x</em>² − 6<em>x</em> + 3 = 0 are <em>α</em> and <em>β</em>. Without solving the equation, find the exact value of <em>α</em>² + <em>β</em>².</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['6'],
-          markScheme: `<strong>M1:</strong> <em>α</em> + <em>β</em> = 3, <em>αβ</em> = 3/2; <em>α</em>² + <em>β</em>² = (<em>α</em> + <em>β</em>)² − 2<em>αβ</em> = 9 − 3.<br/><strong>A1:</strong> <strong>6</strong>.`
-        },
-        {
-          id: 'WFM01_01_Q5', subject: 'FURTHER_MATHS', unit: 'FP1', paperCode: 'WFM01/01', examSeries: 'Oct 2023', qNumber: '5', marks: 5, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter determinant...',
-          question: `<div class="q-subpart"><span>Given that <strong>M</strong> = <span class="vec-col"><span>4 &nbsp; 3</span><span>2 &nbsp; 5</span></span>, find det(<strong>M</strong>).</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['14'],
-          markScheme: `<strong>M1:</strong> det(<strong>M</strong>) = (4)(5) − (3)(2) = 20 − 6.<br/><strong>A1:</strong> <strong>14</strong>.`
-        },
-        {
-          id: 'WFM01_01_Q6', subject: 'FURTHER_MATHS', unit: 'FP1', paperCode: 'WFM01/01', examSeries: 'Jan 2024', qNumber: '6', marks: 5, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter sum...',
-          question: `<div class="q-subpart"><span>Evaluate ∑<sub><em>r</em>=1</sub><sup>10</sup> (2<em>r</em> + 1).</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['120'],
-          markScheme: `<strong>M1:</strong> 2 × ½(10)(11) + 10 = 110 + 10.<br/><strong>A1:</strong> <strong>120</strong>.`
-        },
-        {
-          id: 'WFM02_01_Q2', subject: 'FURTHER_MATHS', unit: 'FP2', paperCode: 'WFM02/01', examSeries: 'Jan 2023', qNumber: '2', marks: 6, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter sum to infinity...',
-          question: `<div class="q-subpart"><span>Using partial fractions, find ∑<sub><em>r</em>=1</sub><sup>∞</sup> ${frac('2', '<em>r</em>(<em>r</em> + 1)')}.</span><span class="q-submarks">(6)</span></div>`,
-          acceptedAnswers: ['2'],
-          markScheme: `<strong>M1:</strong> ${frac('2', '<em>r</em>(<em>r</em> + 1)')} = ${frac('2', '<em>r</em>')} − ${frac('2', '<em>r</em> + 1')}; method of differences leaves 2 − ${frac('2', '<em>n</em> + 1')}.<br/><strong>A1:</strong> As <em>n</em> → ∞, sum = <strong>2</strong>.`
-        },
-        {
-          id: 'WFM02_01_Q4', subject: 'FURTHER_MATHS', unit: 'FP2', paperCode: 'WFM02/01', examSeries: 'May 2023', qNumber: '4', marks: 7, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter real part...',
-          question: `<div class="q-subpart"><span>Use De Moivre’s theorem to find the real part of (1 + i)<sup>8</sup>.</span><span class="q-submarks">(7)</span></div>`,
-          acceptedAnswers: ['16'],
-          markScheme: `<strong>M1:</strong> 1 + i = √2(cos ${frac('π', '4')} + i sin ${frac('π', '4')}) ⇒ (1 + i)<sup>8</sup> = (√2)<sup>8</sup>(cos 2π + i sin 2π).<br/><strong>A1:</strong> 16(1 + 0i) ⇒ real part = <strong>16</strong>.`
-        },
-        {
-          id: 'WFM02_01_Q6', subject: 'FURTHER_MATHS', unit: 'FP2', paperCode: 'WFM02/01', examSeries: 'Oct 2023', qNumber: '6', marks: 7, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter integrating factor at x = 0...',
-          question: `<div class="q-subpart"><span>Find the integrating factor for the first-order differential equation ${frac('d<em>y</em>', 'd<em>x</em>')} + 3<em>y</em> = e<sup>2<em>x</em></sup>, and state its value when <em>x</em> = 0.</span><span class="q-submarks">(7)</span></div>`,
-          acceptedAnswers: ['1'],
-          markScheme: `<strong>M1:</strong> Integrating factor <em>I</em> = e<sup>∫3 d<em>x</em></sup> = e<sup>3<em>x</em></sup>.<br/><strong>A1:</strong> When <em>x</em> = 0: e<sup>0</sup> = <strong>1</strong>.`
-        },
-        {
-          id: 'WFM03_01_Q1', subject: 'FURTHER_MATHS', unit: 'FP3', paperCode: 'WFM03/01', examSeries: 'Jan 2023', qNumber: '1', marks: 6, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter value of cosh²x - sinh²x...',
-          question: `<div class="q-subpart"><span>Solve the equation 2 cosh <em>x</em> − sinh <em>x</em> = 2, giving the non-zero value of <em>x</em> in the form ln <em>k</em>, stating the integer <em>k</em>.</span><span class="q-submarks">(6)</span></div>`,
-          acceptedAnswers: ['3'],
-          markScheme: `<strong>M1:</strong> (e<sup><em>x</em></sup> + e<sup>−<em>x</em></sup>) − ½(e<sup><em>x</em></sup> − e<sup>−<em>x</em></sup>) = 2 ⇒ e<sup>2<em>x</em></sup> − 4e<sup><em>x</em></sup> + 3 = 0.<br/><strong>A1:</strong> e<sup><em>x</em></sup> = 3 ⇒ <em>x</em> = ln 3 ⇒ <em>k</em> = <strong>3</strong>.`
-        },
-        {
-          id: 'WFM03_01_Q3', subject: 'FURTHER_MATHS', unit: 'FP3', paperCode: 'WFM03/01', examSeries: 'May 2023', qNumber: '3', marks: 7, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter eccentricity e...',
-          question: `<div class="q-subpart"><span>An ellipse has equation ${frac('<em>x</em>²', '25')} + ${frac('<em>y</em>²', '16')} = 1. Find the eccentricity <em>e</em> of the ellipse.</span><span class="q-submarks">(7)</span></div>`,
-          acceptedAnswers: ['0.6', '3/5'],
-          markScheme: `<strong>M1:</strong> <em>b</em>² = <em>a</em>²(1 − <em>e</em>²) ⇒ 16 = 25(1 − <em>e</em>²).<br/><strong>A1:</strong> <em>e</em>² = 9/25 ⇒ <em>e</em> = <strong>0.6</strong>.`
-        },
-        {
-          id: 'WFM03_01_Q5', subject: 'FURTHER_MATHS', unit: 'FP3', paperCode: 'WFM03/01', examSeries: 'Oct 2023', qNumber: '5', marks: 7, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter larger eigenvalue...',
-          question: `<div class="q-subpart"><span>Find the larger eigenvalue of the matrix <strong>A</strong> = <span class="vec-col"><span>3 &nbsp; 1</span><span>1 &nbsp; 3</span></span>.</span><span class="q-submarks">(7)</span></div>`,
-          acceptedAnswers: ['4'],
-          markScheme: `<strong>M1:</strong> det(<strong>A</strong> − <em>λ</em><strong>I</strong>) = (3 − <em>λ</em>)² − 1 = 0.<br/><strong>A1:</strong> <em>λ</em> = 2 or <em>λ</em> = <strong>4</strong>.`
-        },
-
-        // ==================== PHYSICS: U1, U2, U4 ====================
-        {
-          id: 'WPH11_01_Q11', subject: 'PHYSICS', unit: 'U1', paperCode: 'WPH11/01', examSeries: 'Jan 2023', qNumber: '11', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter Young modulus in GPa...',
-          question: `<div class="q-subpart"><span>A steel wire of length 2.4 m and cross-sectional area 1.2 × 10⁻⁶ m² extends by 1.5 mm under a tensile force of 150 N. Calculate the Young modulus of the steel in GPa.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['200', '200 GPa'],
-          markScheme: `<strong>M1:</strong> <em>E</em> = (<em>Fl</em>) / (<em>A</em>Δ<em>l</em>) = (150 × 2.4) / (1.2 × 10⁻⁶ × 1.5 × 10⁻³).<br/><strong>A1:</strong> 2.0 × 10¹¹ Pa = <strong>200</strong> GPa.`
-        },
-        {
-          id: 'WPH11_01_Q13', subject: 'PHYSICS', unit: 'U1', paperCode: 'WPH11/01', examSeries: 'May 2023', qNumber: '13', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter kinetic energy in J...',
-          question: `<div class="q-subpart"><span>A ball of mass 0.40 kg is dropped from rest from a height of 5.0 m above horizontal ground. Ignoring air resistance and taking <em>g</em> = 9.81 m s⁻², calculate the kinetic energy of the ball just before it hits the ground, in J.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['19.6', '19.62'],
-          markScheme: `<strong>M1:</strong> Δ<em>E<sub>k</sub></em> = <em>mg</em>Δ<em>h</em> = 0.40 × 9.81 × 5.0.<br/><strong>A1:</strong> <strong>19.6</strong> J (19.62 J).`
-        },
-        {
-          id: 'WPH11_01_Q15', subject: 'PHYSICS', unit: 'U1', paperCode: 'WPH11/01', examSeries: 'Oct 2023', qNumber: '15', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter efficiency in %...',
-          question: `<div class="q-subpart"><span>An electric motor lifts a load of 450 N through a vertical height of 8.0 m in 12 s while drawing an electrical power of 400 W. Calculate the percentage efficiency of the motor.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['75', '75%'],
-          markScheme: `<strong>M1:</strong> Useful output power = (450 × 8.0) / 12 = 300 W.<br/><strong>A1:</strong> Efficiency = (300 / 400) × 100% = <strong>75</strong>%.`
-        },
-        {
-          id: 'WPH11_01_Q16', subject: 'PHYSICS', unit: 'U1', paperCode: 'WPH11/01', examSeries: 'Jan 2024', qNumber: '16', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter spring constant in N m⁻¹...',
-          question: `<div class="q-subpart"><span>A spring obeys Hooke’s law and stores 0.45 J of elastic strain energy when extended by 0.060 m. Calculate the stiffness (spring constant) of the spring in N m⁻¹.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['250'],
-          markScheme: `<strong>M1:</strong> <em>E<sub>el</sub></em> = ½<em>k</em>Δ<em>x</em>² ⇒ 0.45 = 0.5 × <em>k</em> × (0.060)².<br/><strong>A1:</strong> <em>k</em> = 0.90 / 0.0036 = <strong>250</strong> N m⁻¹.`
-        },
-        {
-          id: 'WPH12_01_Q12', subject: 'PHYSICS', unit: 'U2', paperCode: 'WPH12/01', examSeries: 'Jan 2023', qNumber: '12', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter internal resistance in Ω...',
-          question: `<div class="q-subpart"><span>A cell of e.m.f. 1.50 V has a terminal potential difference of 1.26 V when supplying a current of 0.40 A. Calculate the internal resistance of the cell in Ω.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['0.6', '0.60'],
-          markScheme: `<strong>M1:</strong> <em>ε</em> = <em>V</em> + <em>Ir</em> ⇒ 1.50 = 1.26 + 0.40<em>r</em>.<br/><strong>A1:</strong> <em>r</em> = 0.24 / 0.40 = <strong>0.60</strong> Ω.`
-        },
-        {
-          id: 'WPH12_01_Q14', subject: 'PHYSICS', unit: 'U2', paperCode: 'WPH12/01', examSeries: 'May 2023', qNumber: '14', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter wavelength in nm...',
-          question: `<div class="q-subpart"><span>Monochromatic light is incident normally on a diffraction grating with 5.0 × 10⁵ lines per metre. The first-order diffraction maximum is observed at an angle of 18.0° to the normal. Calculate the wavelength of the light in nm.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['618'],
-          markScheme: `<strong>M1:</strong> <em>d</em> = 1 / (5.0 × 10⁵) = 2.0 × 10⁻⁶ m; <em>λ</em> = <em>d</em> sin 18.0°.<br/><strong>A1:</strong> <em>λ</em> = 6.18 × 10⁻⁷ m = <strong>618</strong> nm.`
-        },
-        {
-          id: 'WPH12_01_Q16', subject: 'PHYSICS', unit: 'U2', paperCode: 'WPH12/01', examSeries: 'Oct 2023', qNumber: '16', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter drift velocity in mm s⁻¹...',
-          question: `<div class="q-subpart"><span>A copper wire of cross-sectional area 1.0 × 10⁻⁶ m² carries a current of 1.6 A. Taking the charge carrier density <em>n</em> = 8.0 × 10²⁸ m⁻³ and <em>e</em> = 1.6 × 10⁻¹⁹ C, calculate the drift velocity of the electrons in mm s⁻¹.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['0.125', '0.13'],
-          markScheme: `<strong>M1:</strong> <em>v</em> = <em>I</em> / (<em>nAq</em>) = 1.6 / (8.0 × 10²⁸ × 1.0 × 10⁻⁶ × 1.6 × 10⁻¹⁹).<br/><strong>A1:</strong> <em>v</em> = 1.25 × 10⁻⁴ m s⁻¹ = <strong>0.125</strong> mm s⁻¹.`
-        },
-        {
-          id: 'WPH12_01_Q17', subject: 'PHYSICS', unit: 'U2', paperCode: 'WPH12/01', examSeries: 'Jan 2024', qNumber: '17', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter max kinetic energy in eV...',
-          question: `<div class="q-subpart"><span>Photons of energy 4.2 eV are incident on a clean metal surface with a work function of 2.3 eV. Calculate the maximum kinetic energy of the emitted photoelectrons in eV.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['1.9'],
-          markScheme: `<strong>M1:</strong> <em>E<sub>k,max</sub></em> = <em>hf</em> − <em>φ</em> = 4.2 − 2.3.<br/><strong>A1:</strong> <strong>1.9</strong> eV.`
-        },
-        {
-          id: 'WPH14_01_Q13', subject: 'PHYSICS', unit: 'U4', paperCode: 'WPH14/01', examSeries: 'Jan 2023', qNumber: '13', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter time constant in s...',
-          question: `<div class="q-subpart"><span>A 470 μF capacitor is discharged through a 25 kΩ resistor. Calculate the time constant of the circuit in seconds.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['11.75', '11.8'],
-          markScheme: `<strong>M1:</strong> <em>τ</em> = <em>RC</em> = (25 × 10³) × (470 × 10⁻⁶).<br/><strong>A1:</strong> <strong>11.75</strong> s (11.8 s).`
-        },
-        {
-          id: 'WPH14_01_Q15', subject: 'PHYSICS', unit: 'U4', paperCode: 'WPH14/01', examSeries: 'May 2023', qNumber: '15', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter electric field strength in V m⁻¹...',
-          question: `<div class="q-subpart"><span>Two parallel metal plates are separated by a distance of 4.0 mm in a vacuum and have a potential difference of 600 V across them. Calculate the uniform electric field strength between the plates in kV m⁻¹.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['150'],
-          markScheme: `<strong>M1:</strong> <em>E</em> = <em>V</em> / <em>d</em> = 600 / (4.0 × 10⁻³) = 1.5 × 10⁵ V m⁻¹.<br/><strong>A1:</strong> <strong>150</strong> kV m⁻¹.`
-        },
-        {
-          id: 'WPH14_01_Q17', subject: 'PHYSICS', unit: 'U4', paperCode: 'WPH14/01', examSeries: 'Oct 2023', qNumber: '17', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter energy stored in mJ...',
-          question: `<div class="q-subpart"><span>A 220 μF capacitor is charged to a potential difference of 15 V. Calculate the energy stored by the capacitor in mJ.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['24.75', '24.8'],
-          markScheme: `<strong>M1:</strong> <em>W</em> = ½<em>CV</em>² = 0.5 × (220 × 10⁻⁶) × 15².<br/><strong>A1:</strong> 0.02475 J = <strong>24.75</strong> mJ (24.8 mJ).`
-        },
-        {
-          id: 'WPH14_01_Q18', subject: 'PHYSICS', unit: 'U4', paperCode: 'WPH14/01', examSeries: 'Jan 2024', qNumber: '18', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter centripetal acceleration in m s⁻²...',
-          question: `<div class="q-subpart"><span>A particle moves in a horizontal circle of radius 0.80 m at a constant speed of 4.0 m s⁻¹. Calculate the centripetal acceleration of the particle in m s⁻².</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['20'],
-          markScheme: `<strong>M1:</strong> <em>a</em> = <em>v</em>² / <em>r</em> = 4.0² / 0.80.<br/><strong>A1:</strong> 16 / 0.80 = <strong>20</strong> m s⁻².`
-        },
-
-        // ==================== CHEMISTRY: U1, U2 ====================
-        {
-          id: 'WCH11_01_Q11', subject: 'CHEMISTRY', unit: 'U1', paperCode: 'WCH11/01', examSeries: 'Jan 2023', qNumber: '11', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter number of moles...',
-          question: `<div class="q-subpart"><span>A sample of gas occupies 480 cm³ at 100 kPa and 298 K. Calculate the amount, in moles, of gas present (<em>R</em> = 8.31 J K⁻¹ mol⁻¹).</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['0.0194', '0.019'],
-          markScheme: `<strong>M1:</strong> <em>n</em> = <em>pV</em> / (<em>RT</em>) = (100000 × 4.80 × 10⁻⁴) / (8.31 × 298).<br/><strong>A1:</strong> <strong>0.0194</strong> mol.`
-        },
-        {
-          id: 'WCH11_01_Q13', subject: 'CHEMISTRY', unit: 'U1', paperCode: 'WCH11/01', examSeries: 'May 2023', qNumber: '13', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter percentage atom economy...',
-          question: `<div class="q-subpart"><span>Ethanol (<em>M<sub>r</sub></em> = 46.0) is produced by fermentation of glucose: C<sub>6</sub>H<sub>12</sub>O<sub>6</sub> → 2C<sub>2</sub>H<sub>5</sub>OH + 2CO<sub>2</sub> (<em>M<sub>r</sub></em> of glucose = 180.0). Calculate the percentage atom economy for the production of ethanol.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['51.1', '51.11'],
-          markScheme: `<strong>M1:</strong> Atom economy = [(2 × 46.0) / 180.0] × 100%.<br/><strong>A1:</strong> (92.0 / 180.0) × 100 = <strong>51.1</strong>%.`
-        },
-        {
-          id: 'WCH11_01_Q14', subject: 'CHEMISTRY', unit: 'U1', paperCode: 'WCH11/01', examSeries: 'Oct 2023', qNumber: '14', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter relative atomic mass...',
-          question: `<div class="q-subpart"><span>A sample of boron consists of 19.9% <sup>10</sup>B and 80.1% <sup>11</sup>B. Calculate the relative atomic mass of boron to 1 decimal place.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['10.8'],
-          markScheme: `<strong>M1:</strong> <em>A<sub>r</sub></em> = (19.9 × 10 + 80.1 × 11) / 100 = (199 + 881.1) / 100.<br/><strong>A1:</strong> 10.801 = <strong>10.8</strong>.`
-        },
-        {
-          id: 'WCH11_01_Q15', subject: 'CHEMISTRY', unit: 'U1', paperCode: 'WCH11/01', examSeries: 'Jan 2024', qNumber: '15', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter percentage yield...',
-          question: `<div class="q-subpart"><span>In an organic synthesis, the theoretical yield of aspirin is 6.50 g and the actual mass obtained is 4.94 g. Calculate the percentage yield of aspirin.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['76', '76.0'],
-          markScheme: `<strong>M1:</strong> Percentage yield = (4.94 / 6.50) × 100%.<br/><strong>A1:</strong> <strong>76.0</strong>%.`
-        },
-        {
-          id: 'WCH12_01_Q12', subject: 'CHEMISTRY', unit: 'U2', paperCode: 'WCH12/01', examSeries: 'Jan 2023', qNumber: '12', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter enthalpy change in kJ mol⁻¹...',
-          question: `<div class="q-subpart"><span>When 0.020 mol of magnesium reacts with excess hydrochloric acid in 50.0 g of solution, the temperature rises by 42.0 °C (<em>c</em> = 4.18 J g⁻¹ K⁻¹). Calculate Δ<em>H</em> in kJ mol⁻¹.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['-438.9', '-439'],
-          markScheme: `<strong>M1:</strong> <em>q</em> = 50.0 × 4.18 × 42.0 = 8778 J = 8.778 kJ.<br/><strong>A1:</strong> Δ<em>H</em> = −8.778 / 0.020 = <strong>−439</strong> kJ mol⁻¹.`
-        },
-        {
-          id: 'WCH12_01_Q14', subject: 'CHEMISTRY', unit: 'U2', paperCode: 'WCH12/01', examSeries: 'May 2023', qNumber: '14', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter concentration in mol dm⁻³...',
-          question: `<div class="q-subpart"><span>25.0 cm³ of sodium hydroxide solution requires 18.5 cm³ of 0.200 mol dm⁻³ sulfuric acid (H<sub>2</sub>SO<sub>4</sub>) for complete neutralisation: 2NaOH + H<sub>2</sub>SO<sub>4</sub> → Na<sub>2</sub>SO<sub>4</sub> + 2H<sub>2</sub>O. Calculate the concentration of the NaOH solution in mol dm⁻³.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['0.296'],
-          markScheme: `<strong>M1:</strong> <em>n</em>(H<sub>2</sub>SO<sub>4</sub>) = 0.0185 × 0.200 = 0.00370 mol ⇒ <em>n</em>(NaOH) = 0.00740 mol.<br/><strong>A1:</strong> [NaOH] = 0.00740 / 0.0250 = <strong>0.296</strong> mol dm⁻³.`
-        },
-        {
-          id: 'WCH12_01_Q15', subject: 'CHEMISTRY', unit: 'U2', paperCode: 'WCH12/01', examSeries: 'Oct 2023', qNumber: '15', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter ΔH in kJ mol⁻¹...',
-          question: `<div class="q-subpart"><span>Using mean bond enthalpies: H–H = 436, Cl–Cl = 242, H–Cl = 431 kJ mol⁻¹. Calculate the enthalpy change Δ<em>H</em>, in kJ mol⁻¹, for H<sub>2</sub>(g) + Cl<sub>2</sub>(g) → 2HCl(g).</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['-184'],
-          markScheme: `<strong>M1:</strong> Δ<em>H</em> = (436 + 242) − 2(431) = 678 − 862.<br/><strong>A1:</strong> <strong>−184</strong> kJ mol⁻¹.`
-        },
-        {
-          id: 'WCH12_01_Q16', subject: 'CHEMISTRY', unit: 'U2', paperCode: 'WCH12/01', examSeries: 'Jan 2024', qNumber: '16', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter percentage uncertainty...',
-          question: `<div class="q-subpart"><span>A burette with an uncertainty of ±0.05 cm³ per reading is used to measure a titre of 20.00 cm³ (requiring two readings). Calculate the total percentage uncertainty in the titre.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['0.5', '0.50'],
-          markScheme: `<strong>M1:</strong> Total uncertainty = 2 × 0.05 = 0.10 cm³.<br/><strong>A1:</strong> % uncertainty = (0.10 / 20.00) × 100% = <strong>0.50</strong>%.`
-        },
-
-        // ==================== BIOLOGY: U1, U2 ====================
-        {
-          id: 'WBI11_01_Q4', subject: 'BIOLOGY', unit: 'U1', paperCode: 'WBI11/01', examSeries: 'Oct 2021', qNumber: '4', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter carrier frequency (2pq)...',
-          question: `<div class="q-subpart"><span>In a population in Hardy–Weinberg equilibrium, 4% of individuals express a recessive genetic condition. Calculate the frequency of heterozygous carriers in this population.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['0.32', '32%'],
-          markScheme: `<strong>M1:</strong> <em>q</em>² = 0.04 ⇒ <em>q</em> = 0.20, <em>p</em> = 0.80.<br/><strong>A1:</strong> Heterozygote frequency 2<em>pq</em> = 2 × 0.80 × 0.20 = <strong>0.32</strong>.`
-        },
-        {
-          id: 'WBI11_01_Q6', subject: 'BIOLOGY', unit: 'U1', paperCode: 'WBI11/01', examSeries: 'May 2023', qNumber: '6', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter cardiac output in dm³ min⁻¹...',
-          question: `<div class="q-subpart"><span>An athlete has a resting heart rate of 55 beats min⁻¹ and a stroke volume of 80 cm³. Calculate the athlete’s cardiac output in dm³ min⁻¹.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['4.4'],
-          markScheme: `<strong>M1:</strong> CO = 55 × 80 = 4400 cm³ min⁻¹.<br/><strong>A1:</strong> 4400 / 1000 = <strong>4.4</strong> dm³ min⁻¹.`
-        },
-        {
-          id: 'WBI11_01_Q7', subject: 'BIOLOGY', unit: 'U1', paperCode: 'WBI11/01', examSeries: 'Oct 2023', qNumber: '7', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter BMI in kg m⁻²...',
-          question: `<div class="q-subpart"><span>Calculate the body mass index (BMI), in kg m⁻², of an adult with a body mass of 72.0 kg and a height of 1.80 m, giving your answer to 1 decimal place.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['22.2'],
-          markScheme: `<strong>M1:</strong> BMI = mass / height² = 72.0 / (1.80)² = 72.0 / 3.24.<br/><strong>A1:</strong> <strong>22.2</strong> kg m⁻².`
-        },
-        {
-          id: 'WBI11_01_Q8', subject: 'BIOLOGY', unit: 'U1', paperCode: 'WBI11/01', examSeries: 'Jan 2024', qNumber: '8', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter percentage decrease...',
-          question: `<div class="q-subpart"><span>A patient’s resting systolic blood pressure decreased from 148 mmHg to 124 mmHg following lifestyle changes. Calculate the percentage decrease to 1 decimal place.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['16.2'],
-          markScheme: `<strong>M1:</strong> [(148 − 124) / 148] × 100% = (24 / 148) × 100%.<br/><strong>A1:</strong> <strong>16.2</strong>%.`
-        },
-        {
-          id: 'WBI12_01_Q3', subject: 'BIOLOGY', unit: 'U2', paperCode: 'WBI12/01', examSeries: 'Jan 2021', qNumber: '3', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter actual length in μm...',
-          question: `<div class="q-subpart"><span>An organelle measures 45 mm in an electron micrograph taken at a magnification of ×15 000. Calculate the actual length of the organelle in μm.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['3', '3.0'],
-          markScheme: `<strong>M1:</strong> Actual size = 45 000 μm / 15 000.<br/><strong>A1:</strong> <strong>3.0</strong> μm.`
-        },
-        {
-          id: 'WBI12_01_Q5', subject: 'BIOLOGY', unit: 'U2', paperCode: 'WBI12/01', examSeries: 'May 2023', qNumber: '5', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter mitotic index in %...',
-          question: `<div class="q-subpart"><span>In a root tip squash preparation, 36 cells out of a total of 240 observed cells were undergoing mitosis. Calculate the mitotic index as a percentage.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['15', '15.0'],
-          markScheme: `<strong>M1:</strong> Mitotic index = (36 / 240) × 100%.<br/><strong>A1:</strong> <strong>15</strong>%.`
-        },
-        {
-          id: 'WBI12_01_Q6', subject: 'BIOLOGY', unit: 'U2', paperCode: 'WBI12/01', examSeries: 'Oct 2023', qNumber: '6', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter Simpson index D...',
-          question: `<div class="q-subpart"><span>In a woodland habitat, <em>N</em> = 20 organisms were sampled across three species with ∑<em>n</em>(<em>n</em> − 1) = 114. Calculate Simpson’s index of diversity <em>D</em> = 1 − ${frac('∑<em>n</em>(<em>n</em> − 1)', '<em>N</em>(<em>N</em> − 1)')}.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['0.7', '0.70'],
-          markScheme: `<strong>M1:</strong> <em>D</em> = 1 − [114 / (20 × 19)] = 1 − (114 / 380) = 1 − 0.30.<br/><strong>A1:</strong> <strong>0.70</strong>.`
-        },
-        {
-          id: 'WBI12_01_Q7', subject: 'BIOLOGY', unit: 'U2', paperCode: 'WBI12/01', examSeries: 'Jan 2024', qNumber: '7', marks: 5, secPerMark: 68,
-          format: 'exact', placeholder: 'Enter index of diversity d...',
-          question: `<div class="q-subpart"><span>Using the alternative biodiversity formula <em>d</em> = ${frac('<em>N</em>(<em>N</em> − 1)', '∑<em>n</em>(<em>n</em> − 1)')}, calculate <em>d</em> when <em>N</em> = 25 and ∑<em>n</em>(<em>n</em> − 1) = 150.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['4', '4.0'],
-          markScheme: `<strong>M1:</strong> <em>d</em> = (25 × 24) / 150 = 600 / 150.<br/><strong>A1:</strong> <strong>4.0</strong>.`
-        },
-
-        // ==================== ECONOMICS: U1, U2 ====================
-        {
-          id: 'WEC11_01_Q8', subject: 'ECONOMICS', unit: 'U1', paperCode: 'WEC11/01', examSeries: 'Sum 2025', qNumber: '8', marks: 4, secPerMark: 72,
-          format: 'exact', diagramKey: 'ECON_TAX_GRAPH', placeholder: 'Enter consumer tax incidence in £...',
-          question: `<div class="q-subpart"><span>Figure 1 shows the imposition of a specific indirect tax shifting supply from <em>S</em><sub>1</sub> to <em>S</em><sub>2</sub>. Calculate the total consumer incidence of the tax.</span><span class="q-submarks">(4)</span></div>`,
-          acceptedAnswers: ['1200', '£1200'],
-          markScheme: `<strong>M1:</strong> Consumer incidence = (<em>P</em><sub>2</sub> − <em>P</em><sub>1</sub>) × <em>Q</em><sub>2</sub> = (£14 − £11) × 400.<br/><strong>A1:</strong> <strong>£1,200</strong>.`
-        },
-        {
-          id: 'WEC11_01_Q12', subject: 'ECONOMICS', unit: 'U1', paperCode: 'WEC11/01', examSeries: 'Sum 2025', qNumber: '12', marks: 14, secPerMark: 72,
-          format: 'rubric',
-          question: `<div class="q-subpart"><span>Evaluate the effectiveness of a maximum price on rented housing in improving housing affordability.</span><span class="q-submarks">(14)</span></div>`,
-          rubricCriteria: [
-            { code: 'KAA1', text: 'Defines maximum price ceiling set below free-market equilibrium rent.', keywords: ['maximum price', 'ceiling', 'below equilibrium'] },
-            { code: 'KAA2', text: 'Analyses excess demand / housing shortage (Qd > Qs) and waiting lists.', keywords: ['excess demand', 'shortage', 'supply'] },
-            { code: 'EV1', text: 'Evaluates elasticity of supply (PES inelastic in short run vs elastic in long run).', keywords: ['elasticity', 'pes', 'long run', 'short run'] },
-            { code: 'EV2', text: 'Evaluates unintended consequences such as black markets or reduced maintenance.', keywords: ['black market', 'maintenance', 'quality'] }
-          ],
-          markScheme: `<strong>KAA (8m):</strong> Price ceiling below equilibrium lowers rent for successful tenants but contracts supply and expands demand, creating a shortage.<br/><strong>Evaluation (6m):</strong> Short-run PES is price inelastic; long-run landlord exit worsens shortages and reduces housing quality.`
-        },
-        {
-          id: 'WEC12_01_Q9', subject: 'ECONOMICS', unit: 'U2', paperCode: 'WEC12/01', examSeries: 'Jan 2025', qNumber: '9', marks: 4, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter value of multiplier...',
-          question: `<div class="q-subpart"><span>In an economy, the marginal propensity to save is 0.15, the marginal propensity to tax is 0.10, and the marginal propensity to import is 0.15. Calculate the value of the Keynesian multiplier.</span><span class="q-submarks">(4)</span></div>`,
-          acceptedAnswers: ['2.5'],
-          markScheme: `<strong>M1:</strong> MPW = 0.15 + 0.10 + 0.15 = 0.40; <em>k</em> = 1 / MPW.<br/><strong>A1:</strong> <em>k</em> = 1 / 0.40 = <strong>2.5</strong>.`
-        },
-        {
-          id: 'WEC12_01_Q12', subject: 'ECONOMICS', unit: 'U2', paperCode: 'WEC12/01', examSeries: 'May 2024', qNumber: '12', marks: 14, secPerMark: 72,
-          format: 'rubric',
-          question: `<div class="q-subpart"><span>Evaluate the effectiveness of expansionary monetary policy in stimulating economic growth during a recession.</span><span class="q-submarks">(14)</span></div>`,
-          rubricCriteria: [
-            { code: 'KAA1', text: 'Explains base interest rate cuts / QE lowering borrowing costs and encouraging C and I.', keywords: ['interest rate', 'investment', 'consumption', 'aggregate demand'] },
-            { code: 'KAA2', text: 'Analyses outward shift in AD leading to higher real GDP and employment.', keywords: ['real gdp', 'growth', 'unemployment'] },
-            { code: 'EV1', text: 'Evaluates low consumer/business confidence or liquidity trap limiting transmission.', keywords: ['confidence', 'liquidity trap', 'zero lower bound'] },
-            { code: 'EV2', text: 'Evaluates time lags (12–18 months) and inflationary pressure if close to full capacity.', keywords: ['time lag', 'inflation', 'spare capacity'] }
-          ],
-          markScheme: `<strong>KAA (8m):</strong> Lower interest rates reduce cost of borrowing and reward for saving, boosting C and I and shifting AD right.<br/><strong>Evaluation (6m):</strong> Weak animal spirits in a deep recession can blunt interest-rate elasticity of investment, alongside 12–18 month transmission lags.`
-        },
-
-        // ==================== BUSINESS: U1, U2 ====================
-        {
-          id: 'WBS11_01_Q3', subject: 'BUSINESS', unit: 'U1', paperCode: 'WBS11/01', examSeries: 'Jan 2024', qNumber: '3', marks: 4, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter PED value...',
-          question: `<div class="q-subpart"><span>A business increases the price of a product by 10%, causing quantity demanded to fall by 18%. Calculate the price elasticity of demand (PED).</span><span class="q-submarks">(4)</span></div>`,
-          acceptedAnswers: ['-1.8', '1.8'],
-          markScheme: `<strong>M1:</strong> PED = %ΔQd / %ΔP = −18% / +10%.<br/><strong>A1:</strong> <strong>−1.8</strong>.`
-        },
-        {
-          id: 'WBS11_01_Q6', subject: 'BUSINESS', unit: 'U1', paperCode: 'WBS11/01', examSeries: 'May 2023', qNumber: '6', marks: 12, secPerMark: 72,
-          format: 'rubric',
-          question: `<div class="q-subpart"><span>Assess the benefits to a business of adopting a market-oriented approach rather than a product-oriented approach.</span><span class="q-submarks">(12)</span></div>`,
-          rubricCriteria: [
-            { code: 'K1', text: 'Defines market orientation (basing decisions on customer needs via market research).', keywords: ['customer', 'research', 'needs'] },
-            { code: 'An2', text: 'Analyses higher sales/customer loyalty and lower risk of product failure.', keywords: ['loyalty', 'sales', 'competitive'] },
-            { code: 'Ev2', text: 'Evaluates cost/time of ongoing market research and potential loss of radical innovation.', keywords: ['cost', 'innovation', 'however', 'depends'] }
-          ],
-          markScheme: `<strong>K/App/An (8m):</strong> Aligns product features with changing consumer preferences, strengthening brand loyalty and reducing launch failure.<br/><strong>Evaluation (4m):</strong> Market research is expensive and slow; technology-driven firms may thrive via R&D-led product orientation.`
-        },
-        {
-          id: 'WBS12_01_Q2', subject: 'BUSINESS', unit: 'U2', paperCode: 'WBS12/01', examSeries: 'Jan 2024', qNumber: '2', marks: 4, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter break-even output in units...',
-          question: `<div class="q-subpart"><span>A manufacturer has fixed costs of £36 000 per month, a selling price of £25 per unit and variable costs of £13 per unit. Calculate the monthly break-even level of output.</span><span class="q-submarks">(4)</span></div>`,
-          acceptedAnswers: ['3000'],
-          markScheme: `<strong>M1:</strong> Contribution per unit = £25 − £13 = £12; Break-even = £36,000 / £12.<br/><strong>A1:</strong> <strong>3,000</strong> units.`
-        },
-        {
-          id: 'WBS12_01_Q5', subject: 'BUSINESS', unit: 'U2', paperCode: 'WBS12/01', examSeries: 'Oct 2023', qNumber: '5', marks: 12, secPerMark: 72,
-          format: 'rubric',
-          question: `<div class="q-subpart"><span>Assess the usefulness of break-even analysis to a small business planning to launch a new product.</span><span class="q-submarks">(12)</span></div>`,
-          rubricCriteria: [
-            { code: 'K1', text: 'Defines break-even output where Total Revenue equals Total Costs.', keywords: ['total revenue', 'total costs', 'fixed costs'] },
-            { code: 'An2', text: 'Analyses calculation of margin of safety and support for bank loan applications.', keywords: ['margin of safety', 'loan', 'target'] },
-            { code: 'Ev2', text: 'Evaluates unrealistic assumptions (all output sold, constant prices, linear costs).', keywords: ['assumption', 'unsold', 'discounts', 'however'] }
-          ],
-          markScheme: `<strong>K/App/An (8m):</strong> Helps set sales targets, measure margin of safety, and persuade lenders of viability.<br/><strong>Evaluation (4m):</strong> Assumes all units produced are sold without bulk discounts or stepped fixed costs.`
-        },
-
-        // ==================== GEOGRAPHY: U1 ====================
-        {
-          id: 'WGE01_01_Q2', subject: 'GEOGRAPHY', unit: 'U1', paperCode: 'WGE01/01', examSeries: 'Oct 2023', qNumber: '2', marks: 6, secPerMark: 72,
-          format: 'rubric',
-          question: `<div class="q-subpart"><span>Explain why the economic losses from tectonic disasters have increased globally even though the frequency of earthquakes has remained relatively constant.</span><span class="q-submarks">(6)</span></div>`,
-          rubricCriteria: [
-            { code: 'AO1', text: 'Identifies growth of high-value assets and infrastructure in hazard-prone zones.', keywords: ['infrastructure', 'assets', 'wealth', 'gdp'] },
-            { code: 'AO2', text: 'Explains rapid coastal/plate-boundary urbanisation and global supply chain disruption.', keywords: ['urbanisation', 'megacities', 'supply chain'] }
-          ],
-          markScheme: `<strong>AO1/AO2 (6m):</strong> Rapid growth of megacities and high-value infrastructure along plate margins increases insured and uninsured capital exposure.`
-        },
-        {
-          id: 'WGE01_01_Q4', subject: 'GEOGRAPHY', unit: 'U1', paperCode: 'WGE01/01', examSeries: 'Jan 2024', qNumber: '4', marks: 12, secPerMark: 72,
-          format: 'rubric',
-          question: `<div class="q-subpart"><span>Assess the extent to which human factors exacerbate the impacts of tectonic hazards in developing countries.</span><span class="q-submarks">(12)</span></div>`,
-          rubricCriteria: [
-            { code: 'AO1', text: 'Identifies physical magnitude/depth factors alongside human vulnerability.', keywords: ['magnitude', 'depth', 'vulnerability'] },
-            { code: 'AO2-1', text: 'Analyses rapid urbanisation, poor building codes, and governance capacity.', keywords: ['urbanisation', 'building', 'governance', 'infrastructure'] },
-            { code: 'AO2-2', text: 'Reaches a balanced judgement comparing physical vs socio-economic drivers.', keywords: ['however', 'extent', 'overall', 'depends'] }
-          ],
-          markScheme: `<strong>AO1/AO2 (12m):</strong> Weighs physical hazard characteristics (focal depth, epicentre proximity) against rapid informal urbanisation, weak enforcement of aseismic building codes, and emergency response capacity.`
-        },
-        ...PRACTICE_QUESTIONS
-      ];
 
       // Paper-specific formula sheets aligned to Pearson Edexcel IAL specifications.
       // "Booklet" items are printed in the IAL Mathematical Formulae and Statistical Tables / Physics data list.
@@ -2586,7 +1739,7 @@
 
       // Build deterministic ~20-mark daily run strictly from the selected subject AND unit paper
       const bankCache = { daily: {}, byId: {} };
-      const dailyBankKey = (subj, unit) => `${getUtcDateKey()}:${subj}:${unit}`;
+      const dailyBankKey = (subj, unit) => `${getDailyDateKey()}:${subj}:${unit}`;
 
       function rememberBankQuestions(list) {
         list.forEach(q => { if (q && q.id) bankCache.byId[q.id] = q; });
@@ -2604,7 +1757,7 @@
         const key = dailyBankKey(subj, unit);
         if (bankCache.daily[key]) return bankCache.daily[key];
         try {
-          bankCache.daily[key] = await fetchQuestionBank({ mode: 'daily', subject: subj, unit, date: getUtcDateKey() });
+          bankCache.daily[key] = await fetchQuestionBank({ mode: 'daily', subject: subj, unit, date: getDailyDateKey() });
         } catch (e) {
           console.error('[daily] bank fetch failed', e);
           bankCache.daily[key] = [];
@@ -2633,32 +1786,11 @@
         return run;
       }
 
-      // Same set for everyone on a given UTC day: archived questions plus that day's bank draw.
+      // Same set for everyone on a given UTC day, drawn only from the validated server bank.
       function buildDailyRun(subj, unit) {
         const bank = bankCache.daily[dailyBankKey(subj, unit)] || [];
-        const pool = [...VERIFIED_IAL_QUESTIONS.filter(q => q.subject === subj && q.unit === unit), ...bank];
-        const shuffled = seededShuffle(pool, `${getUtcDateKey()}:${subj}:${unit}:20m`);
+        const shuffled = seededShuffle(bank, `${getDailyDateKey()}:${subj}:${unit}:20m`);
         return pickToTarget(shuffled);
-      }
-
-      function legacyDailyRun(subj, unit) {
-        const pool = VERIFIED_IAL_QUESTIONS.filter(q => q.subject === subj && q.unit === unit);
-        const shuffled = seededShuffle(pool, `${getUtcDateKey()}:${subj}:${unit}:20m`);
-        const selected = [];
-        let total = 0;
-        for (let i = 0; i < shuffled.length; i++) {
-          const q = shuffled[i];
-          if (total === 0) {
-            selected.push(q);
-            total += q.marks;
-            if (total >= TARGET_DIVE_MARKS - 2) break;
-          } else if (total + q.marks <= TARGET_DIVE_MARKS + 2) {
-            selected.push(q);
-            total += q.marks;
-            if (total >= TARGET_DIVE_MARKS - 2) break;
-          }
-        }
-        return selected;
       }
 
       // -------------------------------------------------------------------
@@ -2999,6 +2131,7 @@
       function renderPaperCards() {
         const meta = SUBJECT_META[state.selectedSubject];
         const grid = document.getElementById('paper-cards-grid');
+        syncArchiveBar();
         if (!grid || !meta) return;
         grid.innerHTML = '';
         const subjAtRender = state.selectedSubject;
@@ -3011,7 +2144,7 @@
         meta.units.forEach(u => {
           const run = buildDailyRun(state.selectedSubject, u.id);
           const totalMarks = run.reduce((s, q) => s + q.marks, 0);
-          const rec = userProfile.dailyRuns[`${getUtcDateKey()}:${state.selectedSubject}:${u.id}`];
+          const rec = userProfile.dailyRuns[`${getDailyDateKey()}:${state.selectedSubject}:${u.id}`];
 
           const card = document.createElement('div');
           card.className = 'paper-card';
@@ -3039,6 +2172,39 @@
       }
 
       // Fired once when the UTC date rolls over: the seeded daily runs change with the date key
+      function syncArchiveBar() {
+        const today = getUtcDateKey();
+        const key = getDailyDateKey();
+        const archive = isArchiveDate(key);
+        const input = document.getElementById('archive-date-input');
+        if (input) {
+          input.max = today;
+          input.min = archiveMinKey();
+          input.value = key;
+        }
+        const next = document.getElementById('archive-next-btn');
+        if (next) next.disabled = !archive;
+        const prev = document.getElementById('archive-prev-btn');
+        if (prev) prev.disabled = key <= archiveMinKey();
+        const label = document.getElementById('archive-mode-label');
+        if (label) {
+          label.textContent = archive ? 'ARCHIVE' : 'TODAY';
+          label.className = archive ? 'badge badge-coral' : 'badge badge-emerald';
+        }
+        document.getElementById('archive-today-btn')?.classList.toggle('hidden', !archive);
+        document.getElementById('archive-note')?.classList.toggle('hidden', !archive);
+        const badge = document.getElementById('utc-date-badge');
+        if (badge) badge.textContent = key;
+      }
+
+      function setDailyViewDate(key) {
+        const today = getUtcDateKey();
+        if (!key || !/^\d{4}-\d{2}-\d{2}$/.test(key) || key >= today) key = today;
+        if (key < archiveMinKey()) key = archiveMinKey();
+        dailyViewDate = key === today ? null : key;
+        renderPaperCards();
+      }
+
       function handleDailyRotation() {
         if (isViewVisible('daily-view')) renderPaperCards();
         const midDailyDive = state.mode === 'daily' && isViewVisible('battle-view');
@@ -3130,16 +2296,13 @@
         btn.disabled = true;
         btn.textContent = 'CREATING...';
         try {
-          const runQs = await buildArenaRun(s, u);
           leaveRoom();
           const data = await mpRequest({
             action: 'create',
             code: '',
             name: userProfile.handle,
             subject: s,
-            unit: u,
-            questionIds: runQs.map(q => q.id),
-            durations: mpDurationsFor(runQs)
+            unit: u
           });
           mp.token = data.token;
           state.roomCode = data.room.code;
@@ -3190,13 +2353,10 @@
       async function requestRematch() {
         if (!mp.room || !mp.room.isHost) return;
         try {
-          const runQs = await buildArenaRun(state.selectedSubject, state.selectedUnit);
           const data = await mpRequest({
             action: 'rematch',
             subject: state.selectedSubject,
-            unit: state.selectedUnit,
-            questionIds: runQs.map(q => q.id),
-            durations: mpDurationsFor(runQs)
+            unit: state.selectedUnit
           });
           applyRoomState(data.room);
         } catch (e) {
@@ -3539,7 +2699,7 @@
         state.mode = mode;
         state.selectedSubject = subj;
         state.selectedUnit = unit;
-        state.runDateKey = getUtcDateKey();
+        state.runDateKey = getDailyDateKey();
         state.questions = buildDailyRun(subj, unit);
         state.currentRound = 0;
         state.runScore = 0;
@@ -3841,7 +3001,15 @@
 
         const diveCode = `${state.selectedSubject}:${state.selectedUnit}`;
 
-        if (state.mode === 'daily' && !userProfile.dailyRuns[key]) {
+        const archiveRun = state.mode === 'daily' && isArchiveDate(runDate);
+
+        if (archiveRun) {
+          const prev = userProfile.dailyRuns[key];
+          if (!prev || state.runScore > prev.score) {
+            userProfile.dailyRuns[key] = { score: state.runScore, date: runDate, diveCode, archive: true };
+            saveProfile(userProfile);
+          }
+        } else if (state.mode === 'daily' && !userProfile.dailyRuns[key]) {
           userProfile.dailyRuns[key] = { score: state.runScore, date: runDate, diveCode };
           userProfile.careerPoints += state.runScore;
           userProfile.totalDives += 1;
@@ -3859,7 +3027,11 @@
         const pctBox = document.getElementById('summary-percentile-box');
         const pctBadge = document.getElementById('final-percentile-badge');
         const pctSub = document.getElementById('final-percentile-sub');
-        if (state.mode === 'daily') {
+        if (archiveRun) {
+          pctBox.classList.remove('hidden');
+          pctBadge.textContent = 'ARCHIVE';
+          pctSub.textContent = `Practice replay of ${runDate} \u00b7 not ranked`;
+        } else if (state.mode === 'daily') {
           state.lastDive = { dayKey: runDate, diveCode };
           pctBox.classList.remove('hidden');
           pctBadge.textContent = '...';
@@ -4050,6 +3222,10 @@
 
         document.getElementById('nav-home-btn')?.addEventListener('click', showHomeScreen);
         document.getElementById('daily-back-home-btn')?.addEventListener('click', showHomeScreen);
+        document.getElementById('archive-prev-btn')?.addEventListener('click', () => setDailyViewDate(shiftDateKey(getDailyDateKey(), -1)));
+        document.getElementById('archive-next-btn')?.addEventListener('click', () => setDailyViewDate(shiftDateKey(getDailyDateKey(), 1)));
+        document.getElementById('archive-today-btn')?.addEventListener('click', () => setDailyViewDate(null));
+        document.getElementById('archive-date-input')?.addEventListener('change', (e) => setDailyViewDate(e.target.value));
         document.getElementById('mp-back-home-btn')?.addEventListener('click', showHomeScreen);
         document.getElementById('summary-home-btn')?.addEventListener('click', showHomeScreen);
 

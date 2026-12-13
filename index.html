@@ -736,7 +736,7 @@
         <div class="flex items-center gap-2">
           <span id="header-gmt-countdown" class="badge" title="Daily questions rotate at 00:00 UTC">RESET <span data-daily-countdown>--:--:--</span></span>
           <button type="button" id="nav-leaderboard-btn" class="btn-dark font-mono" style="padding:7px 11px;font-size:12px;">
-            🏆 <span id="header-percentile-pill">TOP 18%</span>
+            🏆 <span id="header-percentile-pill">LEADERBOARD</span>
           </button>
           <button type="button" id="nav-formula-btn" class="btn-outline-cyan font-mono" style="padding:7px 11px;font-size:12px;font-weight:700;">
             f(x)
@@ -1057,9 +1057,10 @@
               <div class="font-mono" style="font-size:10px;color:var(--emerald);">MARKS</div>
               <div id="final-solved-count" class="font-pixel" style="font-size:20px;color:#fff;margin-top:4px;">20 / 20M</div>
             </div>
-            <div class="subcard" style="padding:14px;">
-              <div class="font-mono" style="font-size:10px;color:var(--text-muted);">PERCENTILE</div>
-              <div id="final-percentile-badge" class="font-pixel" style="font-size:18px;color:var(--coral);margin-top:4px;">TOP 18%</div>
+            <div id="summary-percentile-box" class="subcard" style="padding:14px;">
+              <div class="font-mono" style="font-size:10px;color:var(--text-muted);">TODAY'S PERCENTILE</div>
+              <div id="final-percentile-badge" class="font-pixel" style="font-size:18px;color:var(--coral);margin-top:4px;" aria-live="polite">...</div>
+              <div id="final-percentile-sub" class="font-mono" style="font-size:10px;color:var(--text-muted);margin-top:4px;"></div>
             </div>
           </div>
 
@@ -1114,33 +1115,42 @@
   <div id="leaderboard-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-panel flex flex-col gap-4">
       <div class="flex items-center justify-between gap-2">
-        <span class="font-pixel" style="font-size:16px;color:var(--cyan);">GLOBAL PERCENTILE STANDINGS</span>
-        <button type="button" id="close-lb-modal-btn" class="btn-dark font-mono" style="padding:6px 10px;font-size:12px;">✕</button>
+        <div class="flex flex-col">
+          <span id="lb-modal-title" class="font-pixel" style="font-size:16px;color:var(--cyan);">DAILY DIVE STANDINGS</span>
+          <span id="lb-modal-subtitle" class="font-mono" style="font-size:11px;color:var(--coral-soft);margin-top:3px;"></span>
+        </div>
+        <button type="button" id="close-lb-modal-btn" class="btn-dark font-mono" style="padding:6px 10px;font-size:12px;" aria-label="Close leaderboard">✕</button>
       </div>
 
-      <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:10px;">
+      <div id="lb-dive-picker" class="flex flex-wrap gap-2"></div>
+
+      <div id="lb-stats-grid" class="grid" style="grid-template-columns:repeat(3,1fr);gap:10px;">
         <div class="subcard text-center" style="padding:10px;">
-          <div class="font-mono" style="font-size:10px;color:var(--text-muted);">CAREER POINTS</div>
-          <div id="modal-career-pts" class="font-pixel" style="font-size:16px;color:#fff;margin-top:3px;">0</div>
+          <div class="font-mono" style="font-size:10px;color:var(--text-muted);">YOUR SCORE</div>
+          <div id="modal-career-pts" class="font-pixel" style="font-size:16px;color:#fff;margin-top:3px;">-</div>
         </div>
         <div class="subcard text-center" style="padding:10px;">
-          <div class="font-mono" style="font-size:10px;color:var(--text-muted);">GLOBAL RANK</div>
-          <div id="modal-global-rank" class="font-pixel" style="font-size:16px;color:var(--cyan);margin-top:3px;">#1,420</div>
+          <div class="font-mono" style="font-size:10px;color:var(--text-muted);">RANK</div>
+          <div id="modal-global-rank" class="font-pixel" style="font-size:16px;color:var(--cyan);margin-top:3px;">-</div>
         </div>
         <div class="subcard text-center" style="padding:10px;">
           <div class="font-mono" style="font-size:10px;color:var(--text-muted);">PERCENTILE</div>
-          <div id="modal-percentile-val" class="font-pixel" style="font-size:16px;color:var(--emerald);margin-top:3px;">TOP 18%</div>
+          <div id="modal-percentile-val" class="font-pixel" style="font-size:16px;color:var(--emerald);margin-top:3px;">-</div>
         </div>
       </div>
 
-      <div style="overflow-x:auto;border:1px solid var(--border-slate);border-radius:11px;">
+      <p id="lb-empty-note" class="subcard text-center font-mono hidden" style="padding:16px;font-size:12px;color:var(--text-muted);margin:0;">
+        Finish a daily dive to unlock your percentile. Each dive has its own standings, ranked only against real divers who completed it today.
+      </p>
+
+      <div id="lb-table-wrap" style="overflow-x:auto;border:1px solid var(--border-slate);border-radius:11px;">
         <table class="lb-table">
           <thead>
             <tr>
               <th class="text-left">Rank</th>
               <th class="text-left">Diver</th>
               <th class="text-right">Points</th>
-              <th class="text-right">Percentile</th>
+              <th class="text-right">Marks</th>
             </tr>
           </thead>
           <tbody id="leaderboard-tbody"></tbody>
@@ -1296,29 +1306,10 @@
             { id: 'U2', code: 'WBS12/01', name: 'Managing Business Activities' }
           ]
         },
-        ACCOUNTING: {
-          label: 'Accounting',
-          units: [
-            { id: 'U1', code: 'WAC11/01', name: 'The Accounting System and Costing' },
-            { id: 'U2', code: 'WAC12/01', name: 'Corporate and Management Accounting' }
-          ]
-        },
         GEOGRAPHY: {
           label: 'Geography',
           units: [
             { id: 'U1', code: 'WGE01/01', name: 'Global Challenges' }
-          ]
-        },
-        HISTORY: {
-          label: 'History',
-          units: [
-            { id: 'U1', code: 'WHI01/01', name: 'Depth Study with Interpretations' }
-          ]
-        },
-        IT: {
-          label: 'Information Technology',
-          units: [
-            { id: 'U1', code: 'WIT11/01', name: 'Information Technology Systems' }
           ]
         }
       };
@@ -1964,44 +1955,6 @@
           markScheme: `<strong>K/App/An (8m):</strong> Helps set sales targets, measure margin of safety, and persuade lenders of viability.<br/><strong>Evaluation (4m):</strong> Assumes all units produced are sold without bulk discounts or stepped fixed costs.`
         },
 
-        // ==================== ACCOUNTING: U1, U2 ====================
-        {
-          id: 'WAC11_01_Q2', subject: 'ACCOUNTING', unit: 'U1', paperCode: 'WAC11/01', examSeries: 'Jan 2024', qNumber: '2', marks: 4, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter annual depreciation in £...',
-          question: `<div class="q-subpart"><span>Machinery costing £48 000 has an estimated useful life of 5 years and a residual value of £3 000. Calculate the annual straight-line depreciation charge.</span><span class="q-submarks">(4)</span></div>`,
-          acceptedAnswers: ['9000', '£9000'],
-          markScheme: `<strong>M1:</strong> (£48,000 − £3,000) / 5.<br/><strong>A1:</strong> <strong>£9,000</strong>.`
-        },
-        {
-          id: 'WAC11_01_Q4', subject: 'ACCOUNTING', unit: 'U1', paperCode: 'WAC11/01', examSeries: 'May 2023', qNumber: '4', marks: 12, secPerMark: 72,
-          format: 'rubric',
-          question: `<div class="q-subpart"><span>Evaluate the use of the reducing balance method of depreciation compared to the straight-line method for computer equipment.</span><span class="q-submarks">(12)</span></div>`,
-          rubricCriteria: [
-            { code: 'K1', text: 'Explains reducing balance charges higher depreciation in early years.', keywords: ['early years', 'net book value', 'percentage'] },
-            { code: 'An2', text: 'Links rapid technological obsolescence and rising maintenance costs to matching concept.', keywords: ['obsolescence', 'matching', 'maintenance'] },
-            { code: 'Ev2', text: 'Evaluates complexity of calculation and distortion of early-year profit.', keywords: ['profit', 'complex', 'consistency', 'however'] }
-          ],
-          markScheme: `<strong>K/An (8m):</strong> Matches high early loss of value from rapid IT obsolescence and balances rising repair costs later.<br/><strong>Evaluation (4m):</strong> Reduces reported profit in year 1 and requires consistent application under IAS 16.`
-        },
-        {
-          id: 'WAC12_01_Q2', subject: 'ACCOUNTING', unit: 'U2', paperCode: 'WAC12/01', examSeries: 'Jan 2024', qNumber: '2', marks: 5, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter ROCE in %...',
-          question: `<div class="q-subpart"><span>A company reports operating profit of £84 000, issued ordinary share capital of £300 000, retained earnings of £120 000, and non-current liabilities of £180 000. Calculate the Return on Capital Employed (ROCE) as a percentage.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['14', '14%'],
-          markScheme: `<strong>M1:</strong> Capital employed = £300,000 + £120,000 + £180,000 = £600,000.<br/><strong>A1:</strong> ROCE = (£84,000 / £600,000) × 100% = <strong>14</strong>%.`
-        },
-        {
-          id: 'WAC12_01_Q5', subject: 'ACCOUNTING', unit: 'U2', paperCode: 'WAC12/01', examSeries: 'Oct 2023', qNumber: '5', marks: 12, secPerMark: 72,
-          format: 'rubric',
-          question: `<div class="q-subpart"><span>Evaluate the use of ratio analysis when comparing the financial performance of two companies in the same industry.</span><span class="q-submarks">(12)</span></div>`,
-          rubricCriteria: [
-            { code: 'K1', text: 'Explains standardisation across different firm sizes using profitability and liquidity ratios.', keywords: ['size', 'profitability', 'liquidity', 'benchmark'] },
-            { code: 'An2', text: 'Analyses identification of trends in ROCE, current ratio, and gearing.', keywords: ['roce', 'gearing', 'trend'] },
-            { code: 'Ev2', text: 'Evaluates limitations: historic cost data, differing accounting policies, and non-financial factors.', keywords: ['historic', 'policies', 'non-financial', 'however'] }
-          ],
-          markScheme: `<strong>K/An (8m):</strong> Enables like-for-like comparison across different scales of capital and highlights liquidity or gearing risks.<br/><strong>Evaluation (4m):</strong> Backward-looking historic figures, window dressing, and differing depreciation/inventory policies limit comparability.`
-        },
-
         // ==================== GEOGRAPHY: U1 ====================
         {
           id: 'WGE01_01_Q2', subject: 'GEOGRAPHY', unit: 'U1', paperCode: 'WGE01/01', examSeries: 'Oct 2023', qNumber: '2', marks: 6, secPerMark: 72,
@@ -2023,39 +1976,6 @@
             { code: 'AO2-2', text: 'Reaches a balanced judgement comparing physical vs socio-economic drivers.', keywords: ['however', 'extent', 'overall', 'depends'] }
           ],
           markScheme: `<strong>AO1/AO2 (12m):</strong> Weighs physical hazard characteristics (focal depth, epicentre proximity) against rapid informal urbanisation, weak enforcement of aseismic building codes, and emergency response capacity.`
-        },
-
-        // ==================== HISTORY: U1 ====================
-        {
-          id: 'WHI01_01_Q2', subject: 'HISTORY', unit: 'U1', paperCode: 'WHI01/01', examSeries: 'Jan 2024', qNumber: '2', marks: 25, secPerMark: 72,
-          format: 'rubric',
-          question: `<div class="q-subpart"><span>How far do you agree that economic grievances were the primary cause of political instability in the period studied?</span><span class="q-submarks">(25)</span></div>`,
-          rubricCriteria: [
-            { code: 'AO1-1', text: 'Analyses economic pressures (inflation, taxation, unemployment) with precise evidence.', keywords: ['economic', 'inflation', 'tax', 'unemployment'] },
-            { code: 'AO1-2', text: 'Examines alternative political, ideological, or leadership causes.', keywords: ['political', 'leadership', 'ideology', 'government'] },
-            { code: 'AO1-3', text: 'Sustains a comparative judgement weighing relative importance across factors.', keywords: ['however', 'primary', 'judgement', 'extent'] }
-          ],
-          markScheme: `<strong>AO1 (25m):</strong> Requires thematic analysis weighing economic distress against political leadership, institutional legitimacy, and ideological divisions, sustained to a clear conclusion.`
-        },
-
-        // ==================== IT: U1 ====================
-        {
-          id: 'WIT11_01_Q5', subject: 'IT', unit: 'U1', paperCode: 'WIT11/01', examSeries: 'Jan 2024', qNumber: '5', marks: 4, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter transfer time in seconds...',
-          question: `<div class="q-subpart"><span>Calculate the minimum time, in seconds, required to transmit a 25 MB file over a connection with a bandwidth of 40 Mbps.</span><span class="q-submarks">(4)</span></div>`,
-          acceptedAnswers: ['5', '5s'],
-          markScheme: `<strong>M1:</strong> 25 MB = 25 × 8 = 200 megabits; Time = 200 / 40.<br/><strong>A1:</strong> <strong>5</strong> seconds.`
-        },
-        {
-          id: 'WIT11_01_Q7', subject: 'IT', unit: 'U1', paperCode: 'WIT11/01', examSeries: 'May 2023', qNumber: '7', marks: 12, secPerMark: 72,
-          format: 'rubric',
-          question: `<div class="q-subpart"><span>Evaluate the use of cloud-based storage and processing compared to local on-premises servers for a multinational enterprise.</span><span class="q-submarks">(12)</span></div>`,
-          rubricCriteria: [
-            { code: 'AO1', text: 'Identifies elastic scalability, global remote access, and reduced upfront hardware CapEx.', keywords: ['scalability', 'remote', 'hardware', 'cost'] },
-            { code: 'AO2', text: 'Analyses automatic backup/disaster recovery vs dependency on internet latency/bandwidth.', keywords: ['backup', 'latency', 'bandwidth', 'downtime'] },
-            { code: 'AO3', text: 'Evaluates data sovereignty/GDPR compliance, vendor lock-in, and recurring OpEx.', keywords: ['security', 'gdpr', 'vendor', 'however'] }
-          ],
-          markScheme: `<strong>AO1/AO2/AO3 (12m):</strong> Weighs global accessibility, elastic capacity, and disaster recovery against bandwidth dependency, recurring subscription costs, and regulatory data-residency risks.`
         }
       ];
 
@@ -2203,35 +2123,13 @@
           kw: 'ped break even contribution arr average rate of return exchange rate',
           html: `• PED = ${frac('%Δ<em>Q<sub>d</sub></em>', '%Δ<em>P</em>')}<br/>• Contribution per unit = Selling price − Variable cost per unit<br/>• Break-Even Output = ${frac('Fixed Costs', 'Contribution per unit')}<br/>• Average Rate of Return (ARR) = ${frac('Average annual profit', 'Initial capital cost')} × 100%`
         },
-        // Accounting WAC11 - WAC12
-        {
-          subjects: ['ACCOUNTING'], units: ['U1', 'U2'],
-          paperTag: 'WAC11–WAC12 • Accounting Ratios & Variances',
-          name: 'Depreciation, Liquidity, Profitability & Standard Costing',
-          kw: 'gross profit straight line current ratio roce eps labour variance',
-          html: `• Straight-Line Depreciation = ${frac('Cost − Residual value', 'Useful life (years)')}<br/>• Current Ratio = ${frac('Current Assets', 'Current Liabilities')}<br/>• ROCE = ${frac('Operating Profit', 'Capital Employed')} × 100%<br/>• EPS = ${frac('Net Profit after Tax − Preference Dividends', 'Number of Issued Ordinary Shares')}<br/>• Labour Efficiency Variance = (Standard Hours − Actual Hours) × Standard Rate`
-        },
-        // Geography & History Exam Frameworks
+        // Geography Exam Framework
         {
           subjects: ['GEOGRAPHY'], units: ['U1', 'U2', 'U3', 'U4'],
           paperTag: 'WGE01–WGE04 • Geography Command Guide',
           name: 'AO1 / AO2 Assessment Framework & Fieldwork Sampling',
           kw: 'geography ao1 ao2 stratified systematic spearman',
           html: `• <strong>Explain (4m):</strong> Point → Process mechanism → Geographical consequence.<br/>• <strong>Assess / Evaluate (9–12m):</strong> Weigh physical vs human / governance factors across spatial &amp; temporal scales.<br/>• <strong>Sampling (U4):</strong> Stratified (proportional to sub-groups) vs Systematic (regular intervals).`
-        },
-        {
-          subjects: ['HISTORY'], units: ['U1', 'U2', 'U3', 'U4'],
-          paperTag: 'WHI01–WHI04 • History Essay Structure',
-          name: 'AO1 / AO3 Depth Study & Interpretation Framework',
-          kw: 'history essay ao1 ao3 judgement factors',
-          html: `• <strong>AO1 Depth Essay (25m):</strong> Thematic factor-by-factor analysis with precise dates/statistics, weighed against the stated factor.<br/>• <strong>AO3 Interpretations (25m):</strong> Analyse historical extracts directly, cross-referencing with contextual knowledge.`
-        },
-        {
-          subjects: ['IT'], units: ['U1', 'U2', 'U3', 'U4'],
-          paperTag: 'WIT11–WIT14 • Information Technology Formulae',
-          name: 'Bandwidth, File Transmission & Storage Calculations',
-          kw: 'it bandwidth file size mbps bits bytes storage',
-          html: `• File size in bits = Megabytes (MB) × 8 × 10⁶ (or × 8 for megabits)<br/>• Transmission time (s) = ${frac('File size (bits)', 'Bandwidth (bits/s)')}`
         }
       ];
 
@@ -2266,32 +2164,72 @@
           if (raw) {
             const p = JSON.parse(raw);
             return {
-              handle: p.handle || 'Diver_01',
+              playerId: isUuid(p.playerId) ? p.playerId : newPlayerId(),
+              handle: sanitizeHandle(p.handle) || 'Diver_01',
               careerPoints: Number(p.careerPoints) || 0,
               totalDives: Number(p.totalDives) || 0,
               dailyRuns: p.dailyRuns || {}
             };
           }
         } catch (e) {}
-        return { handle: 'Diver_01', careerPoints: 0, totalDives: 0, dailyRuns: {} };
+        return { playerId: newPlayerId(), handle: 'Diver_01', careerPoints: 0, totalDives: 0, dailyRuns: {} };
+      }
+      function isUuid(v) {
+        return typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
+      }
+      function newPlayerId() {
+        if (window.crypto?.randomUUID) return crypto.randomUUID();
+        const b = crypto.getRandomValues(new Uint8Array(16));
+        b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+        const h = Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+        return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+      }
+      function sanitizeHandle(v) {
+        return String(v || '').replace(/[^A-Za-z0-9_\- ]/g, '').trim().slice(0, 16);
+      }
+      function escapeHtml(v) {
+        return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       }
       function saveProfile(p) {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(p)); } catch (e) {}
       }
       const userProfile = loadProfile();
+      saveProfile(userProfile);
 
-      function computeGlobalStanding(pts) {
-        const ratio = Math.min(0.995, Math.max(0.02, pts / 11500));
-        const percentile = Math.min(99.8, Math.max(12.0, Number((12 + Math.pow(ratio, 0.58) * 87.6).toFixed(1))));
-        const topPct = Math.max(0.2, Number((100 - percentile).toFixed(1)));
-        const rank = Math.max(1, Math.round((topPct / 100) * 18500));
-        return { topPct, rank };
+      const RESULTS_API = '/api/daily-results';
+
+      async function submitDailyResult(result) {
+        const res = await fetch(RESULTS_API, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ playerId: userProfile.playerId, playerName: userProfile.handle, ...result })
+        });
+        if (!res.ok) throw new Error(`Submit failed (${res.status})`);
+        return res.json();
+      }
+
+      async function fetchDailyStandings(dayKey, diveCode) {
+        const qs = new URLSearchParams({ day: dayKey, dive: diveCode, player: userProfile.playerId });
+        const res = await fetch(`${RESULTS_API}?${qs}`);
+        if (!res.ok) throw new Error(`Standings failed (${res.status})`);
+        return res.json();
+      }
+
+      function formatStanding(st) {
+        if (!st?.you) return { badge: '-', sub: '' };
+        if (st.players <= 1) return { badge: 'FIRST DIVER', sub: 'You are the first to finish this dive today' };
+        return { badge: `TOP ${st.you.topPct}%`, sub: `#${st.you.rank} of ${st.players} divers today` };
+      }
+
+      function completedDivesToday() {
+        const today = getUtcDateKey();
+        return Object.entries(userProfile.dailyRuns)
+          .filter(([, run]) => run.date === today && run.diveCode)
+          .map(([, run]) => run);
       }
 
       function updateHud() {
-        const st = computeGlobalStanding(userProfile.careerPoints);
         document.getElementById('header-total-pts').textContent = `${userProfile.careerPoints.toLocaleString()} PTS`;
-        document.getElementById('header-percentile-pill').textContent = `TOP ${st.topPct}%`;
         const hInp = document.getElementById('player-handle-input');
         if (hInp && document.activeElement !== hInp) hInp.value = userProfile.handle;
       }
@@ -3446,8 +3384,10 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
         const runDate = state.runDateKey || getUtcDateKey();
         const key = `${runDate}:${state.selectedSubject}:${state.selectedUnit}`;
 
+        const diveCode = `${state.selectedSubject}:${state.selectedUnit}`;
+
         if (state.mode === 'daily' && !userProfile.dailyRuns[key]) {
-          userProfile.dailyRuns[key] = { score: state.runScore, date: runDate };
+          userProfile.dailyRuns[key] = { score: state.runScore, date: runDate, diveCode };
           userProfile.careerPoints += state.runScore;
           userProfile.totalDives += 1;
           saveProfile(userProfile);
@@ -3458,10 +3398,30 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
         }
 
         updateHud();
-        const st = computeGlobalStanding(userProfile.careerPoints);
         document.getElementById('final-player-score').textContent = state.runScore.toLocaleString();
         document.getElementById('final-solved-count').textContent = `${clearedMarks} / ${totalMarks} marks`;
-        document.getElementById('final-percentile-badge').textContent = `TOP ${st.topPct}%`;
+
+        const pctBox = document.getElementById('summary-percentile-box');
+        const pctBadge = document.getElementById('final-percentile-badge');
+        const pctSub = document.getElementById('final-percentile-sub');
+        if (state.mode === 'daily') {
+          state.lastDive = { dayKey: runDate, diveCode };
+          pctBox.classList.remove('hidden');
+          pctBadge.textContent = '...';
+          pctSub.textContent = 'Ranking against today\'s divers';
+          submitDailyResult({ dayKey: runDate, diveCode, score: state.runScore, marks: clearedMarks, totalMarks })
+            .then((standing) => {
+              const f = formatStanding(standing);
+              pctBadge.textContent = f.badge;
+              pctSub.textContent = f.sub;
+            })
+            .catch(() => {
+              pctBadge.textContent = 'OFFLINE';
+              pctSub.textContent = 'Could not reach the leaderboard';
+            });
+        } else {
+          pctBox.classList.add('hidden');
+        }
 
         const rivalBox = document.getElementById('summary-rival-box');
         const rematchBtn = document.getElementById('summary-rematch-btn');
@@ -3548,32 +3508,72 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
           : `<div class="subcard text-center font-mono" style="padding:16px;font-size:12px;color:var(--text-muted);">No matching formula found.</div>`;
       }
 
+      function diveLabel(diveCode) {
+        const [subj, unit] = diveCode.split(':');
+        const meta = SUBJECT_META[subj];
+        const u = meta?.units.find(x => x.id === unit);
+        return meta ? `${meta.label} ${unit}${u ? ` (${u.code})` : ''}` : diveCode;
+      }
+
+      async function renderLeaderboardFor(dive) {
+        const subtitle = document.getElementById('lb-modal-subtitle');
+        const tbody = document.getElementById('leaderboard-tbody');
+        subtitle.textContent = `${diveLabel(dive.diveCode)} • ${dive.dayKey}`;
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center font-mono" style="color:var(--text-muted);">Loading standings...</td></tr>`;
+
+        document.querySelectorAll('#lb-dive-picker button').forEach(b => {
+          b.className = b.dataset.dive === dive.diveCode ? 'btn-outline-cyan font-mono' : 'btn-dark font-mono';
+        });
+
+        try {
+          const st = await fetchDailyStandings(dive.dayKey, dive.diveCode);
+          const f = formatStanding(st);
+          document.getElementById('modal-career-pts').textContent = st.you ? st.you.score.toLocaleString() : '-';
+          document.getElementById('modal-global-rank').textContent = st.you ? `#${st.you.rank} / ${st.players}` : '-';
+          document.getElementById('modal-percentile-val').textContent = f.badge;
+
+          tbody.innerHTML = st.board.length
+            ? st.board.map((r, i) => `<tr style="${r.isYou ? 'background:rgba(255,46,99,0.16);font-weight:700;' : ''}">
+                <td class="font-pixel" style="color:var(--cyan);">#${i + 1}</td>
+                <td class="font-mono">${escapeHtml(r.name)}${r.isYou ? ' (YOU)' : ''}</td>
+                <td class="text-right font-pixel">${r.score.toLocaleString()}</td>
+                <td class="text-right font-mono" style="color:var(--emerald);">${r.marks} / ${r.totalMarks}</td>
+              </tr>`).join('')
+            : `<tr><td colspan="4" class="text-center font-mono" style="color:var(--text-muted);">No divers yet today.</td></tr>`;
+        } catch (e) {
+          tbody.innerHTML = `<tr><td colspan="4" class="text-center font-mono" style="color:var(--coral-soft);">Leaderboard is unavailable right now.</td></tr>`;
+        }
+      }
+
       function openLeaderboardModal() {
-        const st = computeGlobalStanding(userProfile.careerPoints);
-        document.getElementById('modal-career-pts').textContent = userProfile.careerPoints.toLocaleString();
-        document.getElementById('modal-global-rank').textContent = `#${st.rank.toLocaleString()}`;
-        document.getElementById('modal-percentile-val').textContent = `TOP ${st.topPct}%`;
+        const dives = completedDivesToday();
+        const hasDives = dives.length > 0;
+        document.getElementById('lb-empty-note').classList.toggle('hidden', hasDives);
+        document.getElementById('lb-stats-grid').classList.toggle('hidden', !hasDives);
+        document.getElementById('lb-table-wrap').classList.toggle('hidden', !hasDives);
+        document.getElementById('lb-modal-subtitle').textContent = hasDives ? '' : `Today • ${getUtcDateKey()}`;
 
-        const rivals = [
-          { handle: 'AStar_Kaito', points: 14200 },
-          { handle: 'Euler_Maya', points: 12650 },
-          { handle: 'D1_PrimMaster', points: 10940 },
-          { handle: 'Nicosia_Phys', points: 8920 },
-          { handle: 'Riyadh_Quant', points: 6810 },
-          { handle: userProfile.handle + ' (YOU)', points: userProfile.careerPoints, isUser: true }
-        ].sort((a, b) => b.points - a.points);
-
-        document.getElementById('leaderboard-tbody').innerHTML = rivals.map((r, i) => {
-          const rSt = computeGlobalStanding(r.points);
-          return `<tr style="${r.isUser ? 'background:rgba(255,46,99,0.16);font-weight:700;' : ''}">
-            <td class="font-pixel" style="color:var(--cyan);">#${i + 1}</td>
-            <td class="font-mono">${r.handle}</td>
-            <td class="text-right font-pixel">${r.points.toLocaleString()}</td>
-            <td class="text-right font-mono" style="color:var(--emerald);">Top ${rSt.topPct}%</td>
-          </tr>`;
-        }).join('');
+        const picker = document.getElementById('lb-dive-picker');
+        picker.innerHTML = '';
+        if (dives.length > 1) {
+          dives.forEach(d => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.dataset.dive = d.diveCode;
+            b.style.cssText = 'padding:6px 10px;font-size:11px;';
+            b.textContent = diveLabel(d.diveCode);
+            b.addEventListener('click', () => renderLeaderboardFor(d));
+            picker.appendChild(b);
+          });
+        }
 
         document.getElementById('leaderboard-modal').classList.remove('hidden');
+
+        if (hasDives) {
+          const preferred = state.lastDive && dives.find(d => d.diveCode === state.lastDive.diveCode && d.date === state.lastDive.dayKey);
+          const target = preferred || dives[dives.length - 1];
+          renderLeaderboardFor({ dayKey: target.date, diveCode: target.diveCode });
+        }
       }
 
       // -------------------------------------------------------------------
@@ -3694,9 +3694,10 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
         });
 
         document.getElementById('player-handle-input')?.addEventListener('change', (e) => {
-          const val = String(e.target.value || '').trim();
+          const val = sanitizeHandle(e.target.value);
+          e.target.value = val || userProfile.handle;
           if (val) {
-            userProfile.handle = val.slice(0, 16);
+            userProfile.handle = val;
             saveProfile(userProfile);
             updateHud();
           }

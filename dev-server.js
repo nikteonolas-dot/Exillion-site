@@ -3,6 +3,9 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as dailyResults from './api/daily-results.js';
+import * as rooms from './api/rooms.js';
+
+const apiRoutes = { '/api/daily-results': dailyResults, '/api/rooms': rooms };
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT) || 3000;
@@ -22,8 +25,9 @@ async function toWebRequest(req) {
 http.createServer(async (req, res) => {
   try {
     const { pathname } = new URL(req.url, 'http://localhost');
-    if (pathname === '/api/daily-results') {
-      const handler = dailyResults[req.method];
+    const apiModule = apiRoutes[pathname];
+    if (apiModule) {
+      const handler = apiModule[req.method];
       const response = handler
         ? await handler(await toWebRequest(req))
         : new Response('Method Not Allowed', { status: 405 });

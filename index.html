@@ -6,8 +6,6 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>EXILLION — Pearson Edexcel IAL Arena</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   
   <!-- Vercel Speed Insights -->
   <script type="module">
@@ -480,6 +478,8 @@
     .paper-card:hover { border-color: var(--cyan); }
 
     /* Multiplayer 2-Column Lobby */
+    .mp-wr-player { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid rgba(123,227,255,0.22); border-radius:10px; background:rgba(2,6,23,0.45); }
+    .mp-wr-dot { width:8px; height:8px; border-radius:999px; flex-shrink:0; }
     .mp-grid {
       display: grid;
       grid-template-columns: 1fr;
@@ -528,6 +528,19 @@
       width: 100%;
       height: 100%;
       pointer-events: none;
+    }
+    .exam-diagram-shell.is-fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      border-radius: 0;
+      border: none;
+      padding: 16px;
+      justify-content: center;
+      overflow: auto;
+    }
+    .exam-diagram-shell.is-fullscreen .diagram-stage {
+      max-width: min(100%, calc((100vh - 110px) * 420 / 230));
     }
     #diagram-annot-canvas {
       position: absolute;
@@ -777,43 +790,8 @@
           <button type="button" id="mp-back-home-btn" class="btn-dark font-pixel" style="padding:8px 14px;font-size:11px;">
             ← HOME
           </button>
-          <span class="font-pixel" style="font-size:14px;color:var(--cyan);">1V1 PRIVATE ROOM</span>
-          <div class="flex items-center gap-2">
-            <span id="mp-engine-status" class="badge">P2P READY</span>
-            <button type="button" id="mp-deploy-guide-btn" class="btn-outline-coral font-mono" style="padding:6px 10px;font-size:11px;font-weight:700;">🚀 GO LIVE</button>
-            <button type="button" id="mp-config-btn" class="btn-dark font-mono" style="padding:6px 10px;font-size:11px;">⚙️</button>
-          </div>
-        </div>
-
-        <!-- Go Live Deploy Drawer -->
-        <div id="mp-deploy-panel" class="card hidden flex flex-col gap-3" style="padding:16px;border-color:var(--coral);">
-          <div class="flex items-center justify-between">
-            <span class="font-pixel" style="font-size:12px;color:var(--coral-soft);">PUBLISH PUBLIC WEBSITE (60s)</span>
-            <button type="button" id="mp-close-deploy-btn" class="btn-dark font-mono" style="padding:4px 8px;font-size:11px;">✕</button>
-          </div>
-          <div style="font-size:13px;color:#E2E8F0;line-height:1.55;">
-            1. Click <strong>⬇ Download index.html</strong> below and place it inside a folder named <code>exillion</code>.<br/>
-            2. Open <strong>app.netlify.com/drop</strong> and drag that folder onto the page to get a public URL anyone can open.
-          </div>
-          <button type="button" id="mp-download-html-btn" class="btn-coral font-pixel" style="padding:11px;font-size:11px;">
-            ⬇ DOWNLOAD INDEX.HTML
-          </button>
-        </div>
-
-        <!-- Optional Supabase Config Drawer -->
-        <div id="mp-config-panel" class="card hidden flex flex-col gap-3" style="padding:16px;border-color:var(--cyan);">
-          <div class="flex items-center justify-between">
-            <span class="font-pixel" style="font-size:12px;color:var(--cyan);">OPTIONAL SUPABASE REALTIME</span>
-            <button type="button" id="mp-close-config-btn" class="btn-dark font-mono" style="padding:4px 8px;font-size:11px;">✕</button>
-          </div>
-          <div class="grid" style="grid-template-columns:1fr 1fr;gap:8px;">
-            <input id="sb-url-input" type="text" placeholder="Supabase Project URL" />
-            <input id="sb-key-input" type="text" placeholder="Supabase Anon Public Key" />
-          </div>
-          <div class="flex items-center gap-2">
-            <button type="button" id="sb-copy-sql-btn" class="btn-dark font-mono" style="padding:8px 12px;font-size:11px;">📋 COPY TABLE SQL</button>
-            <button type="button" id="sb-save-connect-btn" class="btn-cyan font-pixel" style="padding:8px 14px;font-size:11px;">CONNECT</button>
-          </div>
+          <span class="font-pixel" style="font-size:14px;color:var(--cyan);">PRIVATE ROOM</span>
+          <span id="mp-engine-status" class="badge">UP TO 8 PLAYERS</span>
         </div>
 
         <div class="card flex items-center justify-between gap-3" style="padding:12px 16px;">
@@ -821,46 +799,55 @@
           <input id="player-handle-input" type="text" maxlength="16" style="max-width:220px;" placeholder="Enter handle..." />
         </div>
 
-        <div class="mp-grid">
+        <div id="mp-entry-grid" class="mp-grid">
           <!-- Create Room -->
           <div class="card flex flex-col justify-between gap-4" style="padding:18px;">
             <div class="flex flex-col gap-3">
-              <div class="flex items-center justify-between">
-                <span class="font-pixel" style="font-size:13px;color:var(--coral-soft);">HOST ROOM</span>
-                <span id="mp-lobby-status-badge" class="badge hidden">WAITING</span>
-              </div>
+              <span class="font-pixel" style="font-size:13px;color:var(--coral-soft);">HOST ROOM</span>
+              <label class="sr-only" for="mp-subject-select">Subject</label>
               <select id="mp-subject-select"></select>
+              <label class="sr-only" for="mp-unit-select">Paper</label>
               <select id="mp-unit-select"></select>
-              <div class="subcard text-center" style="padding:14px;">
-                <div class="font-mono" style="font-size:10px;color:var(--text-muted);">ROOM CODE</div>
-                <div id="mp-room-code-display" class="font-pixel" style="font-size:26px;color:var(--cyan);margin-top:4px;">------</div>
-                <div id="mp-players-roster" class="font-mono hidden" style="font-size:11px;color:var(--emerald);margin-top:6px;"></div>
-              </div>
+              <p class="font-mono" style="margin:0;font-size:11px;color:var(--text-muted);line-height:1.5;">Friends join from any device or network with the room code. Everyone waits in the lobby until you start.</p>
             </div>
-            <div class="flex flex-col gap-2">
-              <button type="button" id="mp-create-room-btn" class="btn-coral w-full font-pixel" style="padding:12px;font-size:11px;">
-                GENERATE ROOM CODE
-              </button>
-              <div class="grid" style="grid-template-columns:1fr 1fr;gap:8px;">
-                <button type="button" id="mp-copy-link-btn" class="btn-outline-cyan font-mono" style="padding:10px;font-size:11px;font-weight:700;" disabled>
-                  COPY INVITE LINK
-                </button>
-                <button type="button" id="mp-start-host-btn" class="btn-dark font-mono" style="padding:10px;font-size:11px;font-weight:700;" disabled>
-                  START SOLO/NOW →
-                </button>
-              </div>
-            </div>
+            <button type="button" id="mp-create-room-btn" class="btn-coral w-full font-pixel" style="padding:12px;font-size:11px;">
+              CREATE ROOM
+            </button>
           </div>
 
           <!-- Join Room -->
           <div class="card flex flex-col justify-between gap-4" style="padding:18px;">
             <div class="flex flex-col gap-3">
-              <span class="font-pixel" style="font-size:13px;color:var(--cyan);">JOIN ROOM</span>
-              <input id="mp-join-code-input" type="text" maxlength="6" class="font-pixel text-center" style="font-size:22px;padding:16px;text-transform:uppercase;" placeholder="ENTER 6-CHAR CODE" />
+              <label for="mp-join-code-input" class="font-pixel" style="font-size:13px;color:var(--cyan);">JOIN ROOM</label>
+              <input id="mp-join-code-input" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" class="font-pixel text-center" style="font-size:22px;padding:16px;text-transform:uppercase;" placeholder="6-CHAR CODE" />
             </div>
             <button type="button" id="mp-join-room-btn" class="btn-cyan w-full font-pixel" style="padding:14px;font-size:12px;">
-              JOIN 1V1 MATCH →
+              JOIN ROOM →
             </button>
+          </div>
+        </div>
+
+        <!-- Waiting Room -->
+        <div id="mp-waiting-room" class="card hidden flex flex-col gap-4" style="padding:18px;">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="flex flex-col gap-1">
+              <span class="font-pixel" style="font-size:13px;color:var(--coral-soft);">WAITING ROOM</span>
+              <span id="mp-wr-paper" class="font-mono" style="font-size:12px;color:var(--text-muted);"></span>
+            </div>
+            <div class="flex flex-col items-end gap-1">
+              <span class="font-mono" style="font-size:10px;color:var(--text-muted);">ROOM CODE</span>
+              <span id="mp-wr-code" class="font-pixel" style="font-size:26px;color:var(--cyan);letter-spacing:2px;">------</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span id="mp-wr-count" class="font-mono" style="font-size:11px;color:var(--emerald);">1 / 8 PLAYERS</span>
+            <button type="button" id="mp-copy-link-btn" class="btn-outline-cyan font-mono" style="padding:8px 12px;font-size:11px;font-weight:700;">SHARE INVITE LINK</button>
+          </div>
+          <ul id="mp-wr-players" class="flex flex-col gap-2" style="list-style:none;margin:0;padding:0;" aria-live="polite"></ul>
+          <p id="mp-wr-note" class="font-mono" style="margin:0;font-size:12px;color:#E2E8F0;line-height:1.5;" aria-live="polite"></p>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="mp-start-host-btn" class="btn-coral font-pixel hidden" style="padding:12px 18px;font-size:11px;flex:1;" disabled>START MATCH →</button>
+            <button type="button" id="mp-leave-room-btn" class="btn-dark font-mono" style="padding:12px 14px;font-size:11px;">LEAVE ROOM</button>
           </div>
         </div>
       </section>
@@ -944,6 +931,7 @@
                     <button type="button" data-dcolor="#059669" class="diag-color-btn" style="width:20px;height:20px;border-radius:50%;background:#059669;border:1px solid #94A3B8;" aria-label="Green ink"></button>
                   </div>
                   <div class="flex items-center gap-1">
+                    <button type="button" id="diag-fullscreen-btn" aria-pressed="false" style="padding:3px 8px;font-size:11px;background:#0F172A;color:#FFFFFF;border:1px solid #0F172A;border-radius:6px;font-weight:600;">Full screen</button>
                     <button type="button" id="diag-undo-btn" style="padding:3px 8px;font-size:11px;background:#F1F5F9;color:#0F172A;border:1px solid #CBD5E1;border-radius:6px;font-weight:600;">Undo</button>
                     <button type="button" id="diag-clear-btn" style="padding:3px 8px;font-size:11px;background:#FEE2E2;color:#991B1B;border:1px solid #FECACA;border-radius:6px;font-weight:600;">Clear</button>
                   </div>
@@ -1052,10 +1040,13 @@
             </div>
           </div>
 
+          <div id="summary-standings" class="hidden flex flex-col gap-2" style="max-width:480px;margin:0 auto;width:100%;text-align:left;"></div>
+
           <div class="flex flex-wrap items-center justify-center gap-3">
             <button type="button" id="summary-rematch-btn" class="btn-cyan font-pixel hidden" style="padding:12px 18px;font-size:11px;">
-              REMATCH 1V1
+              REMATCH
             </button>
+            <span id="summary-rematch-note" class="font-mono hidden" style="font-size:11px;color:var(--text-muted);">Host can start a rematch</span>
             <button type="button" id="summary-leaderboard-btn" class="btn-coral font-pixel" style="padding:12px 18px;font-size:11px;">
               LEADERBOARD 🏆
             </button>
@@ -2729,203 +2720,173 @@
       };
 
       // -------------------------------------------------------------------
-      // REAL-TIME MULTIPLAYER ENGINE (ZERO-SETUP P2P + SUPABASE + TAB SYNC)
+      // REAL-TIME MULTIPLAYER ENGINE (SERVER ROOMS ON NEON, POLLED BY EVERY DEVICE)
       // -------------------------------------------------------------------
-      const SB_CFG_KEY = 'exillion_supabase_cfg_v1';
-      let sbClient = null;
-      let bcChannel = null;
+      const MP_POLL_MS = 1500;
+      const mp = { token: '', room: null, pollTimer: null, polling: false, inMatch: false };
 
-      const SUPABASE_SETUP_SQL = `create table if not exists public.exillion_rooms (
-  room_code text primary key,
-  status text not null default 'waiting',
-  subject text not null,
-  unit text not null,
-  question_ids jsonb not null,
-  current_question integer not null default 0,
-  question_started_at timestamptz,
-  p1_name text not null,
-  p1_score integer not null default 0,
-  p1_answered boolean not null default false,
-  p2_name text,
-  p2_score integer not null default 0,
-  p2_answered boolean not null default false,
-  updated_at timestamptz default now()
-);
-alter table public.exillion_rooms enable row level security;
-create policy "Public access" on public.exillion_rooms for all using (true) with check (true);
-alter publication supabase_realtime add table public.exillion_rooms;`;
-
-      function initRealtimeBackend() {
-        try {
-          const saved = JSON.parse(localStorage.getItem(SB_CFG_KEY) || '{}');
-          if (saved.url && saved.key && window.supabase) {
-            sbClient = window.supabase.createClient(saved.url, saved.key);
-            document.getElementById('sb-url-input').value = saved.url;
-            document.getElementById('sb-key-input').value = saved.key;
-            document.getElementById('mp-engine-status').textContent = 'LIVE SUPABASE';
-            document.getElementById('mp-engine-status').style.color = 'var(--emerald)';
-          } else if (window.Peer) {
-            document.getElementById('mp-engine-status').textContent = 'P2P LIVE READY';
-            document.getElementById('mp-engine-status').style.color = 'var(--emerald)';
-          }
-        } catch (e) {}
-
-        if (typeof BroadcastChannel !== 'undefined') {
-          bcChannel = new BroadcastChannel('exillion_1v1_sync');
-          bcChannel.onmessage = (ev) => handleRemoteRoomEvent(ev.data);
-        }
+      async function mpRequest(payload) {
+        const res = await fetch('/api/rooms', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ playerId: userProfile.playerId, token: mp.token, code: state.roomCode, ...payload })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Could not reach the room server');
+        return data;
       }
 
       function cleanupMultiplayerSession() {
-        if (state.mpChannel && sbClient) {
-          try { sbClient.removeChannel(state.mpChannel); } catch (e) {}
-        }
-        if (state.peerConn) {
-          try { state.peerConn.close(); } catch (e) {}
-        }
-        if (state.peer) {
-          try { state.peer.destroy(); } catch (e) {}
-        }
-        state.mpChannel = null;
-        state.peerConn = null;
-        state.peer = null;
-        clearInterval(state.mpSyncTimer);
+        clearInterval(mp.pollTimer);
+        mp.pollTimer = null;
       }
 
-      function sendPeerPacket(msg) {
-        if (state.peerConn && state.peerConn.open) {
-          try { state.peerConn.send(msg); } catch (e) {}
-        }
-        broadcastLocalEvent(msg);
+      function resetRoomLocal() {
+        cleanupMultiplayerSession();
+        mp.token = '';
+        mp.room = null;
+        mp.inMatch = false;
+        state.roomCode = '';
+        state.mpRole = null;
+        renderWaitingRoom();
       }
 
-      function wirePeerConnection(conn) {
-        state.peerConn = conn;
-        conn.on('data', (data) => handleRemoteRoomEvent(data));
-        conn.on('close', () => {
-          if (state.mode === 'multiplayer' && !document.getElementById('battle-view').classList.contains('hidden')) {
-            showToast(`${state.rivalName} disconnected`);
+      function leaveRoom() {
+        if (mp.token && state.roomCode) mpRequest({ action: 'leave' }).catch(() => {});
+        resetRoomLocal();
+      }
+
+      function startRoomPolling() {
+        cleanupMultiplayerSession();
+        mp.pollTimer = setInterval(pollRoom, MP_POLL_MS);
+      }
+
+      async function pollRoom() {
+        if (mp.polling || !mp.token || !state.roomCode) return;
+        mp.polling = true;
+        try {
+          const qs = new URLSearchParams({ code: state.roomCode, player: userProfile.playerId, token: mp.token });
+          const res = await fetch(`/api/rooms?${qs}`, { cache: 'no-store' });
+          if (res.status === 403 || res.status === 404) {
+            showToast('You are no longer in this room');
+            const wasInMatch = mp.inMatch;
+            resetRoomLocal();
+            if (wasInMatch && !isViewVisible('summary-view')) showInnerView('multiplayer-view');
+            return;
           }
-        });
-      }
-
-      function handleRemoteRoomEvent(payload) {
-        if (!payload || payload.roomCode !== state.roomCode) return;
-
-        if (payload.type === 'PLAYER_JOINED' && state.mpRole === 'host') {
-          state.rivalConnected = true;
-          state.rivalName = payload.p2Name || 'Guest_02';
-          const badge = document.getElementById('mp-lobby-status-badge');
-          const roster = document.getElementById('mp-players-roster');
-          if (badge) { badge.textContent = 'P2 CONNECTED!'; badge.className = 'badge badge-emerald'; }
-          if (roster) { roster.textContent = `${userProfile.handle} vs ${state.rivalName}`; roster.classList.remove('hidden'); }
-          showToast(`${state.rivalName} joined! Launching match...`);
-
-          const s = document.getElementById('mp-subject-select').value;
-          const u = document.getElementById('mp-unit-select').value;
-          const qIds = state.questions.length ? state.questions.map(q => q.id) : buildDailyRun(s, u).map(q => q.id);
-
-          sendPeerPacket({
-            type: 'START_MATCH',
-            roomCode: state.roomCode,
-            p1Name: userProfile.handle,
-            questionIds: qIds,
-            subject: s,
-            unit: u
-          });
-          setTimeout(() => launchSyncedMultiplayerMatch(qIds, s, u), 900);
-        } else if (payload.type === 'START_MATCH' && state.mpRole === 'guest') {
-          state.rivalConnected = true;
-          state.rivalName = payload.p1Name || 'Host_01';
-          showToast(`Connected to ${state.rivalName}!`);
-          launchSyncedMultiplayerMatch(payload.questionIds, payload.subject, payload.unit);
-        } else if (payload.type === 'SCORE_UPDATE') {
-          if ((state.mpRole === 'host' && payload.from === 'guest') || (state.mpRole === 'guest' && payload.from === 'host')) {
-            state.rivalScore = payload.score;
-            state.rivalAnsweredRound = Boolean(payload.answered);
-            document.getElementById('rival-score-display').textContent = state.rivalScore.toLocaleString();
-            if (payload.answered) showToast(`${state.rivalName} submitted!`);
-            checkBothAnsweredAdvance();
-          }
-        } else if (payload.type === 'ADVANCE_ROUND') {
-          if (state.currentRound < payload.nextRound && payload.nextRound < state.questions.length) {
-            loadRound(payload.nextRound);
-          } else if (payload.nextRound >= state.questions.length) {
-            finishMatch();
-          }
-        } else if (payload.type === 'REMATCH_REQUEST') {
-          const newQs = buildDailyRun(payload.subject, payload.unit);
-          const qIds = newQs.map(q => q.id);
-          if (state.mpRole === 'host') {
-            sendPeerPacket({
-              type: 'START_MATCH',
-              roomCode: state.roomCode,
-              p1Name: userProfile.handle,
-              questionIds: qIds,
-              subject: payload.subject,
-              unit: payload.unit
-            });
-            launchSyncedMultiplayerMatch(qIds, payload.subject, payload.unit);
-          } else {
-            launchSyncedMultiplayerMatch(payload.questionIds || qIds, payload.subject, payload.unit);
-          }
+          if (res.ok) applyRoomState(await res.json());
+        } catch (e) {
+          // transient network blips are retried on the next poll
+        } finally {
+          mp.polling = false;
         }
       }
 
-      function broadcastLocalEvent(msg) {
-        if (bcChannel) {
-          try { bcChannel.postMessage(msg); } catch (e) {}
+      function roomStandings(room) {
+        return [...room.players].sort((a, b) => b.score - a.score);
+      }
+
+      function applyRoomState(room) {
+        if (!room) return;
+        mp.room = room;
+        state.mpRole = room.isHost ? 'host' : 'guest';
+
+        if (room.status === 'lobby') {
+          if (mp.inMatch) {
+            mp.inMatch = false;
+            clearInterval(state.timerInterval);
+            showInnerView('multiplayer-view');
+            showToast('Rematch set up — back in the waiting room');
+          }
+          renderWaitingRoom();
+          return;
+        }
+
+        if (!mp.inMatch) {
+          if (room.status === 'finished') { renderWaitingRoom(); return; }
+          launchSyncedMultiplayerMatch(room);
+        }
+
+        updateLiveStandings(room);
+
+        if (room.status === 'active' && room.currentRound > state.currentRound) {
+          if (!state.roundLocked) submitAnswer(true);
+          loadRound(room.currentRound);
+          syncRoundClock(room);
+        } else if (room.status === 'finished') {
+          if (!state.roundLocked && !isViewVisible('summary-view')) submitAnswer(true);
+          if (!isViewVisible('summary-view')) finishMatch();
+          renderSummaryStandings(room);
+        } else {
+          updateWaitingForOthers(room);
         }
       }
 
-      function checkBothAnsweredAdvance() {
-        if (state.mode !== 'multiplayer' || !state.rivalConnected) return;
-        if (state.roundLocked && state.rivalAnsweredRound && state.mpRole === 'host') {
-          const nextIdx = state.currentRound + 1;
-          setTimeout(async () => {
-            if (sbClient) {
-              await sbClient.from('exillion_rooms').update({
-                current_question: nextIdx,
-                p1_answered: false,
-                p2_answered: false,
-                status: nextIdx >= state.questions.length ? 'finished' : 'active',
-                question_started_at: new Date().toISOString()
-              }).eq('room_code', state.roomCode);
-            }
-            sendPeerPacket({ type: 'ADVANCE_ROUND', roomCode: state.roomCode, nextRound: nextIdx });
-            if (nextIdx < state.questions.length) loadRound(nextIdx);
-            else finishMatch();
-          }, 2200);
-        }
+      function syncRoundClock(room) {
+        const elapsed = Math.floor((room.roundElapsedMs || 0) / 1000);
+        state.timeLeft = Math.max(1, state.roundDuration - elapsed);
+        document.getElementById('timer-display').textContent = formatClock(state.timeLeft);
+        updateSpeedMeter();
       }
 
-      function launchSyncedMultiplayerMatch(questionIds, subj, unit) {
-        const mapped = (questionIds || [])
+      function updateLiveStandings(room) {
+        const ranked = roomStandings(room);
+        const me = ranked.find(p => p.isYou);
+        const rank = ranked.indexOf(me) + 1;
+        const topRival = ranked.find(p => !p.isYou);
+        state.rivalName = topRival ? topRival.name : 'Rival';
+        state.rivalScore = topRival ? topRival.score : 0;
+        document.getElementById('rival-name-label').textContent = `#${rank}/${ranked.length} · ${state.rivalName.toUpperCase()}`;
+        document.getElementById('rival-score-display').textContent = state.rivalScore.toLocaleString();
+      }
+
+      function updateWaitingForOthers(room) {
+        if (!state.roundLocked) return;
+        const btn = document.getElementById('next-round-btn');
+        if (!btn) return;
+        const online = room.players.filter(p => p.online);
+        const answered = online.filter(p => p.answeredRound >= room.currentRound).length;
+        btn.disabled = true;
+        btn.textContent = `Waiting for others (${answered}/${online.length} answered)...`;
+      }
+
+      function mpDurationsFor(questions) {
+        return questions.map(q => Math.min(3600, Math.max(20, q.marks * (q.secPerMark || 70))));
+      }
+
+      function launchSyncedMultiplayerMatch(room) {
+        const mapped = (room.questionIds || [])
           .map(id => VERIFIED_IAL_QUESTIONS.find(q => q.id === id))
           .filter(Boolean);
-        state.questions = mapped.length ? mapped : buildDailyRun(subj, unit);
-        state.selectedSubject = subj;
-        state.selectedUnit = unit;
+        state.questions = mapped.length ? mapped : buildDailyRun(room.subject, room.unit);
+        state.selectedSubject = room.subject;
+        state.selectedUnit = room.unit;
         state.mode = 'multiplayer';
-        state.currentRound = 0;
+        state.currentRound = -1;
         state.runScore = 0;
         state.rivalScore = 0;
         state.history = [];
+        mp.inMatch = true;
 
-        const unitObj = SUBJECT_META[subj].units.find(u => u.id === unit) || SUBJECT_META[subj].units[0];
-        document.getElementById('battle-unit-tag').textContent = `${state.roomCode} • ${unitObj.code}`;
-        document.getElementById('rival-name-label').textContent = state.rivalName.toUpperCase();
+        const meta = SUBJECT_META[room.subject] || SUBJECT_META.MATHS;
+        const unitObj = meta.units.find(u => u.id === room.unit) || meta.units[0];
+        document.getElementById('battle-unit-tag').textContent = `${room.code} • ${unitObj.code}`;
+        const arenaFBtnLbl = document.getElementById('arena-formula-btn-label');
+        if (arenaFBtnLbl) arenaFBtnLbl.textContent = `${unitObj.code} Formulae`;
         document.getElementById('rival-score-card').classList.remove('hidden');
-        document.getElementById('rival-score-display').textContent = '0';
+        document.getElementById('player-score-display').textContent = '0';
 
         showInnerView('battle-view');
         setQuestionMinimized(false);
-        loadRound(0);
+        loadRound(room.currentRound || 0);
+        syncRoundClock(room);
+        showToast('Match started — good luck!');
       }
 
       function showHomeScreen() {
         clearInterval(state.timerInterval);
-        cleanupMultiplayerSession();
+        if (mp.token) leaveRoom();
+        exitDiagramFullscreen();
         document.getElementById('inner-shell').classList.add('hidden');
         document.getElementById('home-screen').classList.remove('hidden');
       }
@@ -3039,254 +3000,176 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
         });
       }
 
-      function subscribeToSupabaseRoom(code) {
-        if (!sbClient) return;
-        cleanupMultiplayerSession();
-        state.mpChannel = sbClient
-          .channel(`room_${code}`)
-          .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'exillion_rooms', filter: `room_code=eq.${code}` }, (payload) => {
-            const row = payload.new;
-            if (!row) return;
-            if (state.mpRole === 'host') {
-              if (row.status === 'active' && !state.rivalConnected && row.p2_name) {
-                state.rivalConnected = true;
-                state.rivalName = row.p2_name;
-                const badge = document.getElementById('mp-lobby-status-badge');
-                const roster = document.getElementById('mp-players-roster');
-                if (badge) { badge.textContent = 'P2 JOINED!'; badge.className = 'badge badge-emerald'; }
-                if (roster) { roster.textContent = `${row.p1_name} vs ${row.p2_name}`; roster.classList.remove('hidden'); }
-                showToast(`${row.p2_name} connected! Starting...`);
-                setTimeout(() => launchSyncedMultiplayerMatch(row.question_ids, row.subject, row.unit), 800);
-              }
-              if (row.p2_score !== state.rivalScore) {
-                state.rivalScore = row.p2_score;
-                document.getElementById('rival-score-display').textContent = state.rivalScore.toLocaleString();
-              }
-              state.rivalAnsweredRound = Boolean(row.p2_answered);
-              checkBothAnsweredAdvance();
-            } else if (state.mpRole === 'guest') {
-              if (row.p1_score !== state.rivalScore) {
-                state.rivalScore = row.p1_score;
-                document.getElementById('rival-score-display').textContent = state.rivalScore.toLocaleString();
-              }
-              state.rivalAnsweredRound = Boolean(row.p1_answered);
-              if (row.current_question > state.currentRound && row.current_question < state.questions.length) {
-                loadRound(row.current_question);
-              } else if (row.status === 'finished') {
-                finishMatch();
-              }
-            }
-          })
-          .subscribe();
+      function renderWaitingRoom() {
+        const wr = document.getElementById('mp-waiting-room');
+        const grid = document.getElementById('mp-entry-grid');
+        if (!wr || !grid) return;
+        const room = mp.room;
+        wr.classList.toggle('hidden', !room);
+        grid.classList.toggle('hidden', !!room);
+        if (!room) return;
+
+        const meta = SUBJECT_META[room.subject] || SUBJECT_META.MATHS;
+        const unitObj = meta.units.find(u => u.id === room.unit) || meta.units[0];
+        document.getElementById('mp-wr-code').textContent = room.code;
+        document.getElementById('mp-wr-paper').textContent = `${meta.label} • ${unitObj.id} (${unitObj.code}) • ${unitObj.name}`;
+
+        const list = document.getElementById('mp-wr-players');
+        list.innerHTML = '';
+        room.players.forEach(p => {
+          const li = document.createElement('li');
+          li.className = 'mp-wr-player';
+          li.innerHTML = `
+            <span class="mp-wr-dot" style="background:${p.online ? 'var(--emerald)' : 'var(--text-muted)'};" aria-hidden="true"></span>
+            <span style="font-weight:700;color:#fff;">${escapeHtml(p.name)}</span>
+            ${p.isYou ? '<span class="badge">YOU</span>' : ''}
+            ${p.isHost ? '<span class="badge badge-coral">HOST</span>' : ''}
+            ${p.online ? '' : '<span class="font-mono" style="font-size:10px;color:var(--text-muted);">reconnecting...</span>'}
+          `;
+          list.appendChild(li);
+        });
+
+        const onlineCount = room.players.filter(p => p.online).length;
+        document.getElementById('mp-wr-count').textContent = `${room.players.length} / 8 PLAYERS`;
+        const startBtn = document.getElementById('mp-start-host-btn');
+        const note = document.getElementById('mp-wr-note');
+        startBtn.classList.toggle('hidden', !room.isHost);
+        if (room.isHost) {
+          startBtn.disabled = onlineCount < 2;
+          note.textContent = onlineCount < 2
+            ? 'Share the code or invite link. You can start once at least one friend has joined.'
+            : `Everyone in? Start when ready — ${onlineCount} players will begin together.`;
+        } else {
+          note.textContent = 'You are in! Waiting for the host to start the match...';
+        }
       }
 
       async function generateRoomCode() {
-        cleanupMultiplayerSession();
-        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-        let code = '';
-        for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
-
+        const btn = document.getElementById('mp-create-room-btn');
         const s = document.getElementById('mp-subject-select').value;
         const u = document.getElementById('mp-unit-select').value;
         const runQs = buildDailyRun(s, u);
-        const qIds = runQs.map(q => q.id);
-
-        state.roomCode = code;
-        state.mpRole = 'host';
-        state.rivalConnected = false;
-        state.questions = runQs;
-
-        document.getElementById('mp-room-code-display').textContent = code;
-        document.getElementById('mp-copy-link-btn').disabled = false;
-        document.getElementById('mp-start-host-btn').disabled = false;
-
-        const badge = document.getElementById('mp-lobby-status-badge');
-        const roster = document.getElementById('mp-players-roster');
-        if (badge) { badge.textContent = 'CONNECTING LOBBY...'; badge.className = 'badge badge-coral'; badge.classList.remove('hidden'); }
-        if (roster) { roster.textContent = `Host: ${userProfile.handle} (Ready)`; roster.classList.remove('hidden'); }
-
-        if (sbClient) {
-          const { error } = await sbClient.from('exillion_rooms').upsert({
-            room_code: code,
-            status: 'waiting',
+        btn.disabled = true;
+        btn.textContent = 'CREATING...';
+        try {
+          leaveRoom();
+          const data = await mpRequest({
+            action: 'create',
+            code: '',
+            name: userProfile.handle,
             subject: s,
             unit: u,
-            question_ids: qIds,
-            current_question: 0,
-            p1_name: userProfile.handle,
-            p1_score: 0,
-            p1_answered: false
+            questionIds: runQs.map(q => q.id),
+            durations: mpDurationsFor(runQs)
           });
-          if (!error) {
-            subscribeToSupabaseRoom(code);
-          }
-        }
-
-        // Zero-setup Cross-Device P2P Host Room (PeerJS with Multi-STUN ICE for Mobile/School Wi-Fi)
-        if (window.Peer) {
-          try {
-            const peer = new window.Peer(`exillion-ial-${code}`, {
-              config: {
-                iceServers: [
-                  { urls: 'stun:stun.l.google.com:19302' },
-                  { urls: 'stun:stun1.l.google.com:19302' },
-                  { urls: 'stun:global.stun.twilio.com:3478' }
-                ]
-              }
-            });
-            state.peer = peer;
-            peer.on('open', () => {
-              if (badge) badge.textContent = 'WAITING FOR P2...';
-              showToast(`Room ${code} live! Share invite link with your friend.`);
-            });
-            peer.on('connection', (conn) => {
-              wirePeerConnection(conn);
-            });
-            peer.on('error', () => {
-              if (badge) badge.textContent = 'WAITING FOR P2...';
-            });
-          } catch (e) {
-            if (badge) badge.textContent = 'WAITING FOR P2...';
-          }
-        } else {
-          if (badge) badge.textContent = 'WAITING FOR P2...';
-          showToast(`Room ${code} created! Copy invite link.`);
+          mp.token = data.token;
+          state.roomCode = data.room.code;
+          applyRoomState(data.room);
+          startRoomPolling();
+          showToast(`Room ${data.room.code} is live — share the code with your friends`);
+        } catch (e) {
+          showToast(e.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'CREATE ROOM';
         }
       }
 
       async function joinRoomByCode(rawCode) {
         const code = String(rawCode || '').trim().toUpperCase();
-        if (code.length < 4) { showToast('Enter a valid room code'); return; }
-        cleanupMultiplayerSession();
-        state.roomCode = code;
-        state.mpRole = 'guest';
-
+        if (!/^[A-Z0-9]{6}$/.test(code)) { showToast('Enter the 6-character room code'); return; }
         const joinBtn = document.getElementById('mp-join-room-btn');
-        if (joinBtn) { joinBtn.disabled = true; joinBtn.textContent = 'CONNECTING...'; }
-        const resetJoinBtn = () => {
-          if (joinBtn) { joinBtn.disabled = false; joinBtn.textContent = 'JOIN 1V1 MATCH →'; }
-        };
-
-        if (sbClient) {
-          const { data: room, error } = await sbClient
-            .from('exillion_rooms')
-            .select('*')
-            .eq('room_code', code)
-            .single();
-
-          if (!error && room) {
-            resetJoinBtn();
-            state.rivalConnected = true;
-            state.rivalName = room.p1_name || 'Host_01';
-            subscribeToSupabaseRoom(code);
-
-            await sbClient.from('exillion_rooms').update({
-              status: 'active',
-              p2_name: userProfile.handle,
-              p2_score: 0,
-              p2_answered: false,
-              question_started_at: new Date().toISOString()
-            }).eq('room_code', code);
-
-            showToast(`Connected to ${state.rivalName}!`);
-            launchSyncedMultiplayerMatch(room.question_ids, room.subject, room.unit);
-            return;
-          }
-        }
-
-        // Same-browser tab sync broadcast
-        const fallbackQIds = buildDailyRun(state.selectedSubject, state.selectedUnit).map(q => q.id);
-        broadcastLocalEvent({
-          type: 'PLAYER_JOINED',
-          roomCode: code,
-          p2Name: userProfile.handle,
-          questionIds: fallbackQIds,
-          subject: state.selectedSubject,
-          unit: state.selectedUnit
-        });
-
-        // Cross-device P2P connection to Host Peer
-        if (window.Peer) {
-          let settled = false;
-          const failTimer = setTimeout(() => {
-            if (!settled) {
-              settled = true;
-              resetJoinBtn();
-              showToast(`Could not reach room ${code}. Ask host to keep lobby open.`);
-            }
-          }, 9000);
-
-          try {
-            const peer = new window.Peer({
-              config: {
-                iceServers: [
-                  { urls: 'stun:stun.l.google.com:19302' },
-                  { urls: 'stun:stun1.l.google.com:19302' },
-                  { urls: 'stun:global.stun.twilio.com:3478' }
-                ]
-              }
-            });
-            state.peer = peer;
-            peer.on('open', () => {
-              const conn = peer.connect(`exillion-ial-${code}`, { reliable: true });
-              wirePeerConnection(conn);
-              conn.on('open', () => {
-                if (settled) return;
-                settled = true;
-                clearTimeout(failTimer);
-                resetJoinBtn();
-                sendPeerPacket({
-                  type: 'PLAYER_JOINED',
-                  roomCode: code,
-                  p2Name: userProfile.handle,
-                  questionIds: fallbackQIds,
-                  subject: state.selectedSubject,
-                  unit: state.selectedUnit
-                });
-                showToast(`Joined room ${code}! Syncing questions...`);
-              });
-            });
-            peer.on('error', () => {
-              if (!settled) {
-                settled = true;
-                clearTimeout(failTimer);
-                resetJoinBtn();
-                showToast(`Room ${code} not found — check the 6-letter code`);
-              }
-            });
-          } catch (e) {
-            clearTimeout(failTimer);
-            resetJoinBtn();
-            showToast('Connection failed — try again');
-          }
-        } else {
-          resetJoinBtn();
-          state.rivalConnected = true;
-          state.rivalName = 'Host_01';
-          launchSyncedMultiplayerMatch(fallbackQIds, state.selectedSubject, state.selectedUnit);
+        if (joinBtn) { joinBtn.disabled = true; joinBtn.textContent = 'JOINING...'; }
+        try {
+          if (state.roomCode !== code) leaveRoom();
+          state.roomCode = code;
+          const data = await mpRequest({ action: 'join', name: userProfile.handle });
+          mp.token = data.token;
+          applyRoomState(data.room);
+          startRoomPolling();
+          showToast(`Joined room ${code}`);
+        } catch (e) {
+          if (!mp.token) state.roomCode = '';
+          showToast(e.message);
+        } finally {
+          if (joinBtn) { joinBtn.disabled = false; joinBtn.textContent = 'JOIN ROOM →'; }
         }
       }
 
-      function copyInviteLink() {
-        if (!state.roomCode) return;
-        const s = document.getElementById('mp-subject-select').value;
-        const u = document.getElementById('mp-unit-select').value;
-        const base = window.location.href.split('?')[0];
-        const isPrivatePreview = window.location.protocol === 'file:' ||
-          /localhost|127\.0\.0\.1|usercontent|webcontainer|stackblitz|codesandbox/i.test(window.location.hostname);
-        const link = `${base}?room=${state.roomCode}&s=${s}&u=${u}`;
-        const tmp = document.createElement('textarea');
-        tmp.value = link;
-        document.body.appendChild(tmp);
-        tmp.select();
-        try { document.execCommand('copy'); } catch (e) {}
-        document.body.removeChild(tmp);
-        if (isPrivatePreview) {
-          document.getElementById('mp-deploy-panel')?.classList.remove('hidden');
-          showToast('Preview URL is private — deploy via 🚀 GO LIVE first so friends can open it!');
-        } else {
-          showToast(`Copied public invite link for ${state.roomCode}`);
+      async function startRoomMatch() {
+        const btn = document.getElementById('mp-start-host-btn');
+        btn.disabled = true;
+        try {
+          const data = await mpRequest({ action: 'start' });
+          applyRoomState(data.room);
+        } catch (e) {
+          showToast(e.message);
+          renderWaitingRoom();
         }
+      }
+
+      async function requestRematch() {
+        if (!mp.room || !mp.room.isHost) return;
+        const runQs = buildDailyRun(state.selectedSubject, state.selectedUnit);
+        try {
+          const data = await mpRequest({
+            action: 'rematch',
+            subject: state.selectedSubject,
+            unit: state.selectedUnit,
+            questionIds: runQs.map(q => q.id),
+            durations: mpDurationsFor(runQs)
+          });
+          applyRoomState(data.room);
+        } catch (e) {
+          showToast(e.message);
+        }
+      }
+
+      function renderSummaryStandings(room) {
+        const box = document.getElementById('summary-standings');
+        if (!box || !room) return;
+        const ranked = roomStandings(room);
+        const me = ranked.find(p => p.isYou);
+        const rank = ranked.indexOf(me) + 1;
+        const finished = room.status === 'finished';
+        document.getElementById('summary-headline').textContent = !finished
+          ? 'WAITING FOR OTHERS...'
+          : rank === 1 ? 'VICTORY' : `#${rank} OF ${ranked.length}`;
+        box.classList.remove('hidden');
+        box.innerHTML = ranked.map((p, i) => `
+          <div class="mp-wr-player" style="justify-content:space-between;${p.isYou ? 'border-color:var(--cyan);' : ''}">
+            <span class="flex items-center gap-2">
+              <span class="font-pixel" style="font-size:12px;color:var(--cyan);">#${i + 1}</span>
+              <span style="font-weight:700;color:#fff;">${escapeHtml(p.name)}</span>
+              ${p.isYou ? '<span class="badge">YOU</span>' : ''}
+            </span>
+            <span class="font-pixel" style="font-size:13px;color:var(--coral-soft);">${p.score.toLocaleString()}</span>
+          </div>`).join('');
+        const rematchBtn = document.getElementById('summary-rematch-btn');
+        if (rematchBtn) {
+          rematchBtn.classList.toggle('hidden', !room.isHost || !finished);
+        }
+        const rematchNote = document.getElementById('summary-rematch-note');
+        if (rematchNote) rematchNote.classList.toggle('hidden', room.isHost || !finished);
+      }
+
+      async function copyInviteLink() {
+        if (!state.roomCode) return;
+        const link = `${window.location.origin}${window.location.pathname}?room=${state.roomCode}`;
+        if (navigator.share && /Mobi|iPad|Android/i.test(navigator.userAgent)) {
+          try { await navigator.share({ title: 'Join my Exillion room', text: `Room code ${state.roomCode}`, url: link }); return; } catch (e) {}
+        }
+        try {
+          await navigator.clipboard.writeText(link);
+        } catch (e) {
+          const tmp = document.createElement('textarea');
+          tmp.value = link;
+          document.body.appendChild(tmp);
+          tmp.select();
+          try { document.execCommand('copy'); } catch (err) {}
+          document.body.removeChild(tmp);
+        }
+        showToast('Invite link copied');
       }
 
       // -------------------------------------------------------------------
@@ -3307,18 +3190,28 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
           const cy = t ? t.clientY : e.clientY;
           return { nx: (cx - rect.left) / Math.max(1, rect.width), ny: (cy - rect.top) / Math.max(1, rect.height) };
         };
+        const inside = (p) => p.nx >= 0 && p.nx <= 1 && p.ny >= 0 && p.ny <= 1;
 
         const start = (e) => {
           if (e.cancelable) e.preventDefault();
+          if (e.pointerId !== undefined && diagPad.canvas.setPointerCapture) {
+            try { diagPad.canvas.setPointerCapture(e.pointerId); } catch (err) {}
+          }
           diagPad.drawing = true;
           diagPad.currentStroke = { color: diagPad.color, points: [getPos(e)] };
           diagPad.strokes.push(diagPad.currentStroke);
           redrawDiagramCanvas();
         };
         const move = (e) => {
-          if (!diagPad.drawing || !diagPad.currentStroke) return;
+          if (!diagPad.drawing) return;
           if (e.cancelable) e.preventDefault();
-          diagPad.currentStroke.points.push(getPos(e));
+          const pos = getPos(e);
+          if (!inside(pos)) { diagPad.currentStroke = null; return; }
+          if (!diagPad.currentStroke) {
+            diagPad.currentStroke = { color: diagPad.color, points: [] };
+            diagPad.strokes.push(diagPad.currentStroke);
+          }
+          diagPad.currentStroke.points.push(pos);
           redrawDiagramCanvas();
         };
         const end = () => {
@@ -3332,11 +3225,29 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
           diagPad.canvas.addEventListener('pointerdown', start, { passive: false });
           diagPad.canvas.addEventListener('pointermove', move, { passive: false });
           window.addEventListener('pointerup', end);
+          window.addEventListener('pointercancel', end);
         } else {
           diagPad.canvas.addEventListener('touchstart', start, { passive: false });
           diagPad.canvas.addEventListener('touchmove', move, { passive: false });
           window.addEventListener('touchend', end);
         }
+      }
+
+      function setDiagramFullscreen(on) {
+        const box = document.getElementById('q-diagram-box');
+        const btn = document.getElementById('diag-fullscreen-btn');
+        if (!box) return;
+        box.classList.toggle('is-fullscreen', on);
+        document.body.style.overflow = on ? 'hidden' : '';
+        if (btn) {
+          btn.textContent = on ? 'Minimise' : 'Full screen';
+          btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        }
+        requestAnimationFrame(resizeDiagramCanvas);
+      }
+      function exitDiagramFullscreen() {
+        const box = document.getElementById('q-diagram-box');
+        if (box && box.classList.contains('is-fullscreen')) setDiagramFullscreen(false);
       }
 
       function resizeDiagramCanvas() {
@@ -3620,6 +3531,9 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
 
       function loadRound(idx) {
         clearInterval(state.timerInterval);
+        exitDiagramFullscreen();
+        const nextBtn = document.getElementById('next-round-btn');
+        if (nextBtn) nextBtn.disabled = false;
         state.currentRound = idx;
         state.roundLocked = false;
         state.rivalAnsweredRound = false;
@@ -3773,28 +3687,11 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
         const total = basePts + speedPts + essayPts;
         state.runScore += total;
 
-        if (state.mode === 'multiplayer') {
-          if (state.rivalConnected) {
-            sendPeerPacket({
-              type: 'SCORE_UPDATE',
-              roomCode: state.roomCode,
-              from: state.mpRole,
-              score: state.runScore,
-              answered: true
-            });
-            if (sbClient) {
-              const patch = state.mpRole === 'host'
-                ? { p1_score: state.runScore, p1_answered: true }
-                : { p2_score: state.runScore, p2_answered: true };
-              sbClient.from('exillion_rooms').update(patch).eq('room_code', state.roomCode);
-            }
-            checkBothAnsweredAdvance();
-          } else {
-            // Practice rival fallback when host starts before P2 joins
-            const rivalHit = Math.random() < 0.72;
-            if (rivalHit) state.rivalScore += 50 + [25, 50, 75][Math.floor(Math.random() * 3)];
-            document.getElementById('rival-score-display').textContent = state.rivalScore.toLocaleString();
-          }
+        if (state.mode === 'multiplayer' && mp.token) {
+          const answeredRound = state.currentRound;
+          mpRequest({ action: 'answer', round: answeredRound, score: state.runScore })
+            .then(data => applyRoomState(data.room))
+            .catch(() => {});
         }
 
         state.history.push({
@@ -3903,13 +3800,15 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
 
         const rivalBox = document.getElementById('summary-rival-box');
         const rematchBtn = document.getElementById('summary-rematch-btn');
+        exitDiagramFullscreen();
+        const standingsBox = document.getElementById('summary-standings');
+        rivalBox.classList.add('hidden');
         if (state.mode === 'multiplayer') {
-          rivalBox.classList.remove('hidden');
-          if (rematchBtn) rematchBtn.classList.remove('hidden');
-          document.getElementById('final-rival-score').textContent = state.rivalScore.toLocaleString();
-          document.getElementById('summary-headline').textContent = state.runScore >= state.rivalScore ? 'VICTORY' : 'DEFEAT';
+          if (rematchBtn) rematchBtn.classList.add('hidden');
+          if (mp.room) renderSummaryStandings(mp.room);
         } else {
-          rivalBox.classList.add('hidden');
+          if (standingsBox) standingsBox.classList.add('hidden');
+          document.getElementById('summary-rematch-note')?.classList.add('hidden');
           if (rematchBtn) rematchBtn.classList.add('hidden');
           document.getElementById('summary-headline').textContent = 'DAILY DIVE COMPLETE';
         }
@@ -4092,83 +3991,18 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
         document.getElementById('mp-subject-select')?.addEventListener('change', updateMpUnitDropdown);
         document.getElementById('mp-create-room-btn')?.addEventListener('click', generateRoomCode);
         document.getElementById('mp-copy-link-btn')?.addEventListener('click', copyInviteLink);
-        document.getElementById('mp-start-host-btn')?.addEventListener('click', () => {
-          const s = document.getElementById('mp-subject-select').value;
-          const u = document.getElementById('mp-unit-select').value;
-          const qIds = state.questions.length ? state.questions.map(q => q.id) : buildDailyRun(s, u).map(q => q.id);
-          sendPeerPacket({
-            type: 'START_MATCH',
-            roomCode: state.roomCode,
-            p1Name: userProfile.handle,
-            questionIds: qIds,
-            subject: s,
-            unit: u
-          });
-          launchSyncedMultiplayerMatch(qIds, s, u);
+        document.getElementById('mp-start-host-btn')?.addEventListener('click', startRoomMatch);
+        document.getElementById('mp-leave-room-btn')?.addEventListener('click', () => {
+          leaveRoom();
+          showToast('Left the room');
         });
-        document.getElementById('summary-rematch-btn')?.addEventListener('click', () => {
-          const newQs = buildDailyRun(state.selectedSubject, state.selectedUnit);
-          const qIds = newQs.map(q => q.id);
-          sendPeerPacket({
-            type: 'REMATCH_REQUEST',
-            roomCode: state.roomCode,
-            subject: state.selectedSubject,
-            unit: state.selectedUnit,
-            questionIds: qIds
-          });
-          launchSyncedMultiplayerMatch(qIds, state.selectedSubject, state.selectedUnit);
-        });
+        document.getElementById('summary-rematch-btn')?.addEventListener('click', requestRematch);
         document.getElementById('mp-join-room-btn')?.addEventListener('click', () => {
           joinRoomByCode(document.getElementById('mp-join-code-input')?.value);
         });
-
-        document.getElementById('mp-config-btn')?.addEventListener('click', () => {
-          document.getElementById('mp-deploy-panel')?.classList.add('hidden');
-          document.getElementById('mp-config-panel')?.classList.toggle('hidden');
-        });
-        document.getElementById('mp-close-config-btn')?.addEventListener('click', () => {
-          document.getElementById('mp-config-panel')?.classList.add('hidden');
-        });
-        document.getElementById('mp-deploy-guide-btn')?.addEventListener('click', () => {
-          document.getElementById('mp-config-panel')?.classList.add('hidden');
-          document.getElementById('mp-deploy-panel')?.classList.toggle('hidden');
-        });
-        document.getElementById('mp-close-deploy-btn')?.addEventListener('click', () => {
-          document.getElementById('mp-deploy-panel')?.classList.add('hidden');
-        });
-        document.getElementById('mp-download-html-btn')?.addEventListener('click', () => {
-          const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-          const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = 'index.html';
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-          showToast('Downloaded index.html — drag its folder onto Netlify Drop!');
-        });
-        document.getElementById('sb-copy-sql-btn')?.addEventListener('click', () => {
-          const tmp = document.createElement('textarea');
-          tmp.value = SUPABASE_SETUP_SQL;
-          document.body.appendChild(tmp);
-          tmp.select();
-          try { document.execCommand('copy'); } catch (e) {}
-          document.body.removeChild(tmp);
-          showToast('Copied Supabase table SQL');
-        });
-        document.getElementById('sb-save-connect-btn')?.addEventListener('click', () => {
-          const url = (document.getElementById('sb-url-input')?.value || '').trim();
-          const key = (document.getElementById('sb-key-input')?.value || '').trim();
-          if (!url || !key) {
-            showToast('Enter both Supabase URL and Anon Key');
-            return;
-          }
-          try { localStorage.setItem(SB_CFG_KEY, JSON.stringify({ url, key })); } catch (e) {}
-          initRealtimeBackend();
-          document.getElementById('mp-config-panel')?.classList.add('hidden');
-          showToast('Connected to Supabase Realtime');
+        document.getElementById('mp-join-code-input')?.addEventListener('keydown', (e) => {
+          if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+          joinRoomByCode(e.target.value);
         });
 
         document.getElementById('player-handle-input')?.addEventListener('change', (e) => {
@@ -4182,10 +4016,16 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
         });
 
         document.getElementById('arena-back-btn')?.addEventListener('click', () => {
-          clearInterval(state.timerInterval);
-          if (state.mode === 'multiplayer') {
+          if (state.mode === 'multiplayer' && mp.inMatch) {
+            if (!window.confirm('Leave this match? You will be removed from the room.')) return;
+            clearInterval(state.timerInterval);
+            leaveRoom();
+            showInnerView('multiplayer-view');
+          } else if (state.mode === 'multiplayer') {
+            clearInterval(state.timerInterval);
             showInnerView('multiplayer-view');
           } else {
+            clearInterval(state.timerInterval);
             showInnerView('daily-view');
             renderSubjectGrid();
             renderPaperCards();
@@ -4204,6 +4044,7 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
         });
 
         document.getElementById('next-round-btn')?.addEventListener('click', () => {
+          if (state.mode === 'multiplayer' && mp.token) return;
           if (state.currentRound + 1 >= state.questions.length) {
             finishMatch();
           } else {
@@ -4220,6 +4061,14 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
             });
           });
         });
+        document.getElementById('diag-fullscreen-btn')?.addEventListener('click', () => {
+          const box = document.getElementById('q-diagram-box');
+          setDiagramFullscreen(!box.classList.contains('is-fullscreen'));
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') exitDiagramFullscreen();
+        });
+        window.addEventListener('resize', () => requestAnimationFrame(resizeDiagramCanvas));
         document.getElementById('diag-undo-btn')?.addEventListener('click', () => {
           diagPad.strokes.pop();
           redrawDiagramCanvas();
@@ -4373,7 +4222,6 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
       }
 
       // Bootstrap Application
-      initRealtimeBackend();
       initDiagramAnnotator();
       initScratchpad();
       bindEvents();

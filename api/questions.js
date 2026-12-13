@@ -48,7 +48,7 @@ export async function GET(request) {
         SELECT data FROM question_bank
         WHERE pool = 'daily' AND subject = ${subject} AND unit = ${unit}
         ORDER BY md5(id || ':' || ${date}) LIMIT ${DAILY_CANDIDATES}`;
-      return json({ date, questions: rows.map(r => r.data) }, 200, 'public, max-age=300');
+      return json({ date, questions: rows.map(r => r.data) });
     }
 
     if (mode === 'arena') {

@@ -1343,15 +1343,6 @@
             { id: 'U3', code: 'WBS13/01', name: 'Business Decisions and Strategy' },
             { id: 'U4', code: 'WBS14/01', name: 'Global Business' }
           ]
-        },
-        GEOGRAPHY: {
-          label: 'Geography',
-          units: [
-            { id: 'U1', code: 'WGE01/01', name: 'Global Challenges' },
-            { id: 'U2', code: 'WGE02/01', name: 'Geographical Investigations' },
-            { id: 'U3', code: 'WGE03/01', name: 'Contested Planet' },
-            { id: 'U4', code: 'WGE04/01', name: 'Researching Geography' }
-          ]
         }
       };
 
@@ -1729,22 +1720,6 @@
           name: 'Global Business Calculations',
           kw: 'exchange rate conversion percentage change growth',
           html: `• Foreign price = domestic price × exchange rate (e.g. £ → $: multiply by $ per £)<br/>• % change = ${frac('new − old', 'old')} × 100%<br/>• Index number = ${frac('value', 'base value')} × 100`
-        },
-
-        // ===== Geography (no formula sheet) =====
-        {
-          subjects: ['GEOGRAPHY'], units: ['U1', 'U2', 'U3', 'U4'],
-          paperTag: 'WGE01–WGE04 • Command Words',
-          name: 'Answer Structure by Command Word',
-          kw: 'explain assess evaluate command words ao1 ao2',
-          html: `• <strong>Explain:</strong> point → process / mechanism → geographical consequence.<br/>• <strong>Assess / Evaluate:</strong> weigh physical vs human factors across scales and reach a supported judgement.<br/>• No formula sheet is provided in IAL Geography.`
-        },
-        {
-          subjects: ['GEOGRAPHY'], units: ['U2', 'U4'],
-          paperTag: 'WGE02 / WGE04 • Recall (fieldwork & research)',
-          name: 'Sampling & Data Analysis',
-          kw: 'random systematic stratified sampling spearman rank',
-          html: `• <strong>Random</strong> (equal chance) &nbsp;|&nbsp; <strong>Systematic</strong> (regular intervals) &nbsp;|&nbsp; <strong>Stratified</strong> (proportional to sub-groups)<br/>• Spearman’s rank: &nbsp; <em>r</em><sub>s</sub> = 1 − ${frac('6∑<em>d</em>²', '<em>n</em>(<em>n</em>² − 1)')}<br/>• Evaluate sources by provenance, date, purpose, bias and sample size.`
         }
       ];
 
@@ -2991,14 +2966,12 @@
           const text = (document.getElementById('rubric-answer-input')?.value || '').trim();
           if (!text && !isTimeout) { showToast('Enter your response'); return; }
           rawSummary = text || '—';
-          const lower = text.toLowerCase();
-          const criteria = q.rubricCriteria || [];
-          const flags = criteria.map(c => c.keywords.some(kw => lower.includes(kw.toLowerCase())));
-          const hits = flags.filter(Boolean).length;
-          essayPts = hits * 10;
-          if (hits > 0) { isSolved = true; basePts = 50; speedPts = tier.bonus; }
+          const awarded = (q.rubricCriteria || []).map(c => criterionMarks(c, text));
+          const earned = awarded.reduce((s, m) => s + m, 0);
+          essayPts = rubricPoints(earned, q.marks);
+          if (earned > 0) { isSolved = true; basePts = 50; speedPts = tier.bonus; }
           state.lastLockedSpeedBonus = tier.bonus;
-          renderRubricChecklist(q, flags);
+          renderRubricChecklist(q, awarded);
         }
 
         state.roundLocked = true;
@@ -3035,12 +3008,37 @@
         document.getElementById('next-round-btn').textContent = state.currentRound + 1 >= state.questions.length ? 'FINISH →' : 'NEXT →';
       }
 
-      function renderRubricChecklist(q, flags) {
+      function keywordMatches(text, kw) {
+        const k = kw.toLowerCase();
+        if (k.length > 3) return text.includes(k);
+        return new RegExp(`(^|[^a-z0-9])${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`).test(text);
+      }
+
+      // A criterion worth N marks needs N distinct relevant ideas from its list to earn full credit.
+      function criterionMarks(c, rawText) {
+        const text = rawText.toLowerCase();
+        const distinct = new Set(c.keywords.filter(kw => keywordMatches(text, kw)).map(kw => kw.toLowerCase())).size;
+        return Math.min(c.marks || 1, distinct);
+      }
+
+      function rubricPoints(earned, marks) {
+        return marks ? Math.round((earned / marks) * 60) : 0;
+      }
+
+      function renderRubricChecklist(q, awarded) {
         const box = document.getElementById('rubric-audit-box');
         const list = document.getElementById('rubric-checkbox-list');
         if (!box || !list) return;
         box.classList.remove('hidden');
         list.innerHTML = '';
+        const current = awarded.slice();
+        const summary = document.createElement('div');
+        summary.className = 'font-mono';
+        summary.style.fontSize = '12px';
+        summary.style.color = 'var(--cyan)';
+        const renderSummary = () => { summary.textContent = `Estimated: ${current.reduce((s, m) => s + m, 0)} / ${q.marks} marks · tick a point if you covered it fully`; };
+        renderSummary();
+        list.appendChild(summary);
         q.rubricCriteria.forEach((c, idx) => {
           const lbl = document.createElement('label');
           lbl.className = 'flex items-start gap-2';
@@ -3048,13 +3046,16 @@
           lbl.style.cursor = 'pointer';
           const cb = document.createElement('input');
           cb.type = 'checkbox';
-          cb.checked = Boolean(flags[idx]);
+          const worth = c.marks || 1;
+          cb.checked = current[idx] >= worth;
           cb.className = 'rubric-cb';
           cb.addEventListener('change', () => {
-            const count = Array.from(document.querySelectorAll('.rubric-cb')).filter(x => x.checked).length;
-            const newEssay = count * 10;
-            const newBase = count > 0 ? 50 : 0;
-            const newSpeed = count > 0 ? state.lastLockedSpeedBonus : 0;
+            current[idx] = cb.checked ? worth : awarded[idx] >= worth ? 0 : awarded[idx];
+            renderSummary();
+            const earned = current.reduce((s, m) => s + m, 0);
+            const newEssay = rubricPoints(earned, q.marks);
+            const newBase = earned > 0 ? 50 : 0;
+            const newSpeed = earned > 0 ? state.lastLockedSpeedBonus : 0;
             const oldTotal = state.lastRoundBasePts + state.lastRoundSpeedPts + state.lastRoundEssayPts;
             const newTotal = newBase + newSpeed + newEssay;
             state.runScore += (newTotal - oldTotal);
@@ -3065,7 +3066,7 @@
             document.getElementById('round-pts-breakdown').textContent = `Base +${newBase} | Speed +${newSpeed} | Rubric +${newEssay}`;
           });
           const span = document.createElement('span');
-          span.innerHTML = `<strong class="font-mono" style="color:var(--cyan);">[${c.code}]</strong> ${c.text}`;
+          span.innerHTML = `<strong class="font-mono" style="color:var(--cyan);">[${c.code} · ${awarded[idx]}/${worth}]</strong> ${c.text}`;
           lbl.appendChild(cb);
           lbl.appendChild(span);
           list.appendChild(lbl);

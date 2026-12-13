@@ -43,7 +43,7 @@ export async function GET(request) {
     if (mode === 'daily') {
       const today = utcDateKey();
       const date = params.get('date') || today;
-      if (!DATE_RE.test(date) || date > today) return json({ error: 'Invalid date' }, 400);
+      if (!DATE_RE.test(date) || date > today || date < '2026-12-13') return json({ error: 'Invalid date' }, 400);
       const rows = await sql`
         SELECT data FROM question_bank
         WHERE pool = 'daily' AND subject = ${subject} AND unit = ${unit}

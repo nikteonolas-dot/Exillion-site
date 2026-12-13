@@ -327,6 +327,55 @@
       box-shadow: 0 0 26px rgba(123, 227, 255, 0.3);
     }
 
+    .home-menu-sub {
+      display: block;
+      margin-top: 8px;
+      font-family: "SF Mono", Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--coral-soft);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Daily Rotation Countdown Panel */
+    .daily-rotation {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px 16px;
+      border-radius: 11px;
+      background: var(--bg-deep);
+      border: 1px solid rgba(255, 46, 99, 0.45);
+    }
+    .daily-rotation-label {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .daily-rotation-clock {
+      font-family: "SF Mono", Menlo, Monaco, Consolas, monospace;
+      font-size: clamp(26px, 6vw, 34px);
+      font-weight: 800;
+      line-height: 1;
+      color: #FFFFFF;
+      letter-spacing: 0.06em;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 14px rgba(255, 46, 99, 0.55);
+    }
+    .daily-rotation-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      overflow: hidden;
+    }
+    .daily-rotation-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--coral);
+      box-shadow: 0 0 10px rgba(255, 46, 99, 0.6);
+      transition: width 1s linear;
+    }
+
     /* ===================================================================== */
     /* STREAMLINED INNER HEADER & CARDS                                      */
     /* ===================================================================== */
@@ -657,6 +706,7 @@
     <div class="home-menu-stack">
       <button type="button" id="home-daily-btn" class="font-pixel home-menu-box home-menu-box-primary">
         DAILY DIVES
+        <span class="home-menu-sub">NEW SET IN <span data-daily-countdown>--:--:--</span></span>
       </button>
       <button type="button" id="home-multiplayer-btn" class="font-pixel home-menu-box home-menu-box-secondary">
         MULTIPLAYER
@@ -684,7 +734,7 @@
         </button>
 
         <div class="flex items-center gap-2">
-          <span id="header-gmt-countdown" class="badge">--:--:--</span>
+          <span id="header-gmt-countdown" class="badge" title="Daily questions rotate at 00:00 UTC">RESET <span data-daily-countdown>--:--:--</span></span>
           <button type="button" id="nav-leaderboard-btn" class="btn-dark font-mono" style="padding:7px 11px;font-size:12px;">
             🏆 <span id="header-percentile-pill">TOP 18%</span>
           </button>
@@ -711,6 +761,21 @@
         </div>
 
         <div class="card flex flex-col gap-4" style="padding:16px;">
+          <div class="daily-rotation" role="timer" aria-label="Time until daily questions rotate at midnight UTC">
+            <div class="flex items-end justify-between gap-3 flex-wrap">
+              <div class="flex flex-col gap-1">
+                <span class="font-pixel daily-rotation-label">TODAY&apos;S SET</span>
+                <span id="daily-rotation-date" class="font-mono" style="font-size:14px;font-weight:700;color:var(--cyan);">----------</span>
+              </div>
+              <div class="flex flex-col gap-1 text-right">
+                <span class="font-pixel daily-rotation-label">ROTATES AT 00:00 UTC IN</span>
+                <span class="daily-rotation-clock" data-daily-countdown>--:--:--</span>
+              </div>
+            </div>
+            <div class="daily-rotation-track" aria-hidden="true">
+              <div id="daily-rotation-fill" class="daily-rotation-fill"></div>
+            </div>
+          </div>
           <div id="subject-grid" class="subject-grid"></div>
           <div id="paper-cards-grid" class="paper-grid"></div>
         </div>
@@ -1110,15 +1175,47 @@
         return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}-${String(now.getUTCDate()).padStart(2, '0')}`;
       }
 
+      const DAY_MS = 24 * 60 * 60 * 1000;
+      let activeDayKey = getUtcDateKey();
+
+      function formatHms(totalSec) {
+        const h = Math.floor(totalSec / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
       function updateGmtCountdown() {
         const now = new Date();
+        const dayKey = getUtcDateKey();
+        if (dayKey !== activeDayKey) {
+          activeDayKey = dayKey;
+          handleDailyRotation();
+        }
+
         const nextMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0);
-        const diff = Math.max(0, Math.floor((nextMidnight - now.getTime()) / 1000));
-        const str = `${String(Math.floor(diff / 3600)).padStart(2, '0')}:${String(Math.floor((diff % 3600) / 60)).padStart(2, '0')}:${String(diff % 60).padStart(2, '0')}`;
-        const h1 = document.getElementById('header-gmt-countdown');
+        const msLeft = Math.max(0, nextMidnight - now.getTime());
+        const str = formatHms(Math.ceil(msLeft / 1000) % 86400);
+
+        document.querySelectorAll('[data-daily-countdown]').forEach(el => { el.textContent = str; });
         const b = document.getElementById('utc-date-badge');
-        if (h1) h1.textContent = str;
-        if (b) b.textContent = getUtcDateKey();
+        if (b) b.textContent = dayKey;
+        const d = document.getElementById('daily-rotation-date');
+        if (d) d.textContent = dayKey;
+        const fill = document.getElementById('daily-rotation-fill');
+        if (fill) fill.style.width = `${(((DAY_MS - msLeft) / DAY_MS) * 100).toFixed(2)}%`;
+      }
+
+      // Self-correcting tick aligned to wall-clock seconds so the countdown never drifts
+      function startDailyCountdown() {
+        const tick = () => {
+          updateGmtCountdown();
+          setTimeout(tick, 1000 - (Date.now() % 1000) + 10);
+        };
+        tick();
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) updateGmtCountdown();
+        });
       }
 
       function seededShuffle(arr, seedStr) {
@@ -2494,6 +2591,21 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
         });
       }
 
+      function isViewVisible(id) {
+        const shell = document.getElementById('inner-shell');
+        const view = document.getElementById(id);
+        return !!view && !!shell && !shell.classList.contains('hidden') && !view.classList.contains('hidden');
+      }
+
+      // Fired once when the UTC date rolls over: the seeded daily runs change with the date key
+      function handleDailyRotation() {
+        if (isViewVisible('daily-view')) renderPaperCards();
+        const midDailyDive = state.mode === 'daily' && isViewVisible('battle-view');
+        showToast(midDailyDive
+          ? 'New daily set is live — finish this dive to bank it for yesterday'
+          : 'New daily questions are live');
+      }
+
       // -------------------------------------------------------------------
       // 8. MULTIPLAYER LOBBY (?room=CODE)
       // -------------------------------------------------------------------
@@ -3020,6 +3132,7 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
         state.mode = mode;
         state.selectedSubject = subj;
         state.selectedUnit = unit;
+        state.runDateKey = getUtcDateKey();
         state.questions = buildDailyRun(subj, unit);
         state.currentRound = 0;
         state.runScore = 0;
@@ -3330,10 +3443,11 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
 
         const totalMarks = state.questions.reduce((s, q) => s + q.marks, 0);
         const clearedMarks = state.history.reduce((s, h) => s + (h.solved ? h.marks : 0), 0);
-        const key = `${getUtcDateKey()}:${state.selectedSubject}:${state.selectedUnit}`;
+        const runDate = state.runDateKey || getUtcDateKey();
+        const key = `${runDate}:${state.selectedSubject}:${state.selectedUnit}`;
 
         if (state.mode === 'daily' && !userProfile.dailyRuns[key]) {
-          userProfile.dailyRuns[key] = { score: state.runScore, date: getUtcDateKey() };
+          userProfile.dailyRuns[key] = { score: state.runScore, date: runDate };
           userProfile.careerPoints += state.runScore;
           userProfile.totalDives += 1;
           saveProfile(userProfile);
@@ -3785,8 +3899,7 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
       initScratchpad();
       bindEvents();
       updateHud();
-      updateGmtCountdown();
-      setInterval(updateGmtCountdown, 1000);
+      startDailyCountdown();
       checkUrlInviteParams();
     })();
   </script>

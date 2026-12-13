@@ -4,8 +4,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as dailyResults from './api/daily-results.js';
 import * as rooms from './api/rooms.js';
+import * as questions from './api/questions.js';
 
-const apiRoutes = { '/api/daily-results': dailyResults, '/api/rooms': rooms };
+const apiRoutes = { '/api/daily-results': dailyResults, '/api/rooms': rooms, '/api/questions': questions };
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT) || 3000;

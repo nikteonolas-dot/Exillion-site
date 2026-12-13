@@ -2585,7 +2585,63 @@
       ];
 
       // Build deterministic ~20-mark daily run strictly from the selected subject AND unit paper
+      const bankCache = { daily: {}, byId: {} };
+      const dailyBankKey = (subj, unit) => `${getUtcDateKey()}:${subj}:${unit}`;
+
+      function rememberBankQuestions(list) {
+        list.forEach(q => { if (q && q.id) bankCache.byId[q.id] = q; });
+        return list;
+      }
+
+      async function fetchQuestionBank(params) {
+        const res = await fetch(`/api/questions?${new URLSearchParams(params)}`);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Question bank unavailable');
+        return rememberBankQuestions(data.questions || []);
+      }
+
+      async function ensureDailyBank(subj, unit) {
+        const key = dailyBankKey(subj, unit);
+        if (bankCache.daily[key]) return bankCache.daily[key];
+        try {
+          bankCache.daily[key] = await fetchQuestionBank({ mode: 'daily', subject: subj, unit, date: getUtcDateKey() });
+        } catch (e) {
+          console.error('[daily] bank fetch failed', e);
+          bankCache.daily[key] = [];
+        }
+        return bankCache.daily[key];
+      }
+
+      function pickToTarget(list) {
+        const selected = [];
+        let total = 0;
+        for (const q of list) {
+          if (total === 0 || total + q.marks <= TARGET_DIVE_MARKS + 2) {
+            selected.push(q);
+            total += q.marks;
+            if (total >= TARGET_DIVE_MARKS - 2) break;
+          }
+        }
+        return selected;
+      }
+
+      // Multiplayer draws a fresh random set from the separate arena pool, never the daily pool.
+      async function buildArenaRun(subj, unit) {
+        const list = await fetchQuestionBank({ mode: 'arena', subject: subj, unit });
+        const run = pickToTarget(list);
+        if (!run.length) throw new Error('No multiplayer questions available for this paper yet');
+        return run;
+      }
+
+      // Same set for everyone on a given UTC day: archived questions plus that day's bank draw.
       function buildDailyRun(subj, unit) {
+        const bank = bankCache.daily[dailyBankKey(subj, unit)] || [];
+        const pool = [...VERIFIED_IAL_QUESTIONS.filter(q => q.subject === subj && q.unit === unit), ...bank];
+        const shuffled = seededShuffle(pool, `${getUtcDateKey()}:${subj}:${unit}:20m`);
+        return pickToTarget(shuffled);
+      }
+
+      function legacyDailyRun(subj, unit) {
         const pool = VERIFIED_IAL_QUESTIONS.filter(q => q.subject === subj && q.unit === unit);
         const shuffled = seededShuffle(pool, `${getUtcDateKey()}:${subj}:${unit}:20m`);
         const selected = [];
@@ -2805,6 +2861,7 @@
         if (!mp.inMatch) {
           if (room.status === 'finished') { renderWaitingRoom(); return; }
           launchSyncedMultiplayerMatch(room);
+          if (!mp.inMatch) return;
         }
 
         updateLiveStandings(room);
@@ -2854,11 +2911,26 @@
         return questions.map(q => Math.min(3600, Math.max(20, q.marks * (q.secPerMark || 70))));
       }
 
-      function launchSyncedMultiplayerMatch(room) {
-        const mapped = (room.questionIds || [])
-          .map(id => VERIFIED_IAL_QUESTIONS.find(q => q.id === id))
-          .filter(Boolean);
-        state.questions = mapped.length ? mapped : buildDailyRun(room.subject, room.unit);
+      async function launchSyncedMultiplayerMatch(room) {
+        if (mp.launching) return;
+        const ids = room.questionIds || [];
+        const missing = ids.filter(id => !bankCache.byId[id]);
+        if (missing.length) {
+          mp.launching = true;
+          try {
+            await fetchQuestionBank({ mode: 'ids', ids: missing.join(',') });
+          } catch (e) {
+            showToast('Could not load match questions — retrying');
+            return;
+          } finally {
+            mp.launching = false;
+          }
+          if (mp.inMatch || !mp.room || mp.room.code !== room.code) return;
+          room = mp.room;
+        }
+        const mapped = ids.map(id => bankCache.byId[id]).filter(Boolean);
+        if (!mapped.length) { showToast('Match questions unavailable'); return; }
+        state.questions = mapped;
         state.selectedSubject = room.subject;
         state.selectedUnit = room.unit;
         state.mode = 'multiplayer';
@@ -2929,6 +3001,13 @@
         const grid = document.getElementById('paper-cards-grid');
         if (!grid || !meta) return;
         grid.innerHTML = '';
+        const subjAtRender = state.selectedSubject;
+        const missing = meta.units.filter(u => !bankCache.daily[dailyBankKey(subjAtRender, u.id)]);
+        if (missing.length) {
+          Promise.all(missing.map(u => ensureDailyBank(subjAtRender, u.id))).then(() => {
+            if (state.selectedSubject === subjAtRender) renderPaperCards();
+          });
+        }
         meta.units.forEach(u => {
           const run = buildDailyRun(state.selectedSubject, u.id);
           const totalMarks = run.reduce((s, q) => s + q.marks, 0);
@@ -3048,10 +3127,10 @@
         const btn = document.getElementById('mp-create-room-btn');
         const s = document.getElementById('mp-subject-select').value;
         const u = document.getElementById('mp-unit-select').value;
-        const runQs = buildDailyRun(s, u);
         btn.disabled = true;
         btn.textContent = 'CREATING...';
         try {
+          const runQs = await buildArenaRun(s, u);
           leaveRoom();
           const data = await mpRequest({
             action: 'create',
@@ -3110,8 +3189,8 @@
 
       async function requestRematch() {
         if (!mp.room || !mp.room.isHost) return;
-        const runQs = buildDailyRun(state.selectedSubject, state.selectedUnit);
         try {
+          const runQs = await buildArenaRun(state.selectedSubject, state.selectedUnit);
           const data = await mpRequest({
             action: 'rematch',
             subject: state.selectedSubject,
@@ -3455,7 +3534,8 @@
       // -------------------------------------------------------------------
       // 10. ARENA GAMEPLAY (15-MARK DAILY DIVE & 1V1 MULTIPLAYER)
       // -------------------------------------------------------------------
-      function startMatch(subj, unit, mode) {
+      async function startMatch(subj, unit, mode) {
+        await ensureDailyBank(subj, unit);
         state.mode = mode;
         state.selectedSubject = subj;
         state.selectedUnit = unit;

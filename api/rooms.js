@@ -4,7 +4,7 @@ import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
 const NAME_RE = /^[A-Za-z0-9_\- ]{1,16}$/;
-const SUBJECT_RE = /^[A-Z]{2,12}$/;
+const SUBJECT_RE = /^[A-Z_]{2,16}$/;
 const UNIT_RE = /^[A-Z0-9]{1,4}$/;
 const QID_RE = /^[A-Za-z0-9_\-:.]{1,64}$/;
 const TOKEN_RE = /^[a-f0-9]{48}$/;
@@ -154,6 +154,10 @@ export async function POST(request) {
       if (!NAME_RE.test(name)) return fail('Invalid name');
       const run = parseRun(body);
       if (!run) return fail('Invalid paper selection');
+      const [{ n }] = await sql`
+        SELECT count(*)::int AS n FROM question_bank
+        WHERE pool = 'arena' AND subject = ${run.subject} AND unit = ${run.unit} AND id = ANY(${run.questionIds}::text[])`;
+      if (n !== new Set(run.questionIds).size || n !== run.questionIds.length) return fail('Questions must come from the multiplayer bank');
       await sql`DELETE FROM mp_rooms WHERE updated_at < now() - interval '1 day'`;
       const token = randomBytes(24).toString('hex');
       for (let attempt = 0; attempt < 5; attempt++) {

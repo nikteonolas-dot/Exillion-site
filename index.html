@@ -327,6 +327,55 @@
       box-shadow: 0 0 26px rgba(123, 227, 255, 0.3);
     }
 
+    .home-menu-sub {
+      display: block;
+      margin-top: 8px;
+      font-family: "SF Mono", Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--coral-soft);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Daily Rotation Countdown Panel */
+    .daily-rotation {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px 16px;
+      border-radius: 11px;
+      background: var(--bg-deep);
+      border: 1px solid rgba(255, 46, 99, 0.45);
+    }
+    .daily-rotation-label {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .daily-rotation-clock {
+      font-family: "SF Mono", Menlo, Monaco, Consolas, monospace;
+      font-size: clamp(26px, 6vw, 34px);
+      font-weight: 800;
+      line-height: 1;
+      color: #FFFFFF;
+      letter-spacing: 0.06em;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 14px rgba(255, 46, 99, 0.55);
+    }
+    .daily-rotation-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      overflow: hidden;
+    }
+    .daily-rotation-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--coral);
+      box-shadow: 0 0 10px rgba(255, 46, 99, 0.6);
+      transition: width 1s linear;
+    }
+
     /* ===================================================================== */
     /* STREAMLINED INNER HEADER & CARDS                                      */
     /* ===================================================================== */
@@ -657,6 +706,7 @@
     <div class="home-menu-stack">
       <button type="button" id="home-daily-btn" class="font-pixel home-menu-box home-menu-box-primary">
         DAILY DIVES
+        <span class="home-menu-sub">NEW SET IN <span data-daily-countdown>--:--:--</span></span>
       </button>
       <button type="button" id="home-multiplayer-btn" class="font-pixel home-menu-box home-menu-box-secondary">
         MULTIPLAYER
@@ -684,11 +734,11 @@
         </button>
 
         <div class="flex items-center gap-2">
-          <span id="header-gmt-countdown" class="badge">--:--:--</span>
+          <span id="header-gmt-countdown" class="badge" title="Daily questions rotate at 00:00 UTC">RESET <span data-daily-countdown>--:--:--</span></span>
           <button type="button" id="nav-leaderboard-btn" class="btn-dark font-mono" style="padding:7px 11px;font-size:12px;">
-            🏆 <span id="header-percentile-pill">TOP 18%</span>
+            🏆 <span id="header-percentile-pill">LEADERBOARD</span>
           </button>
-          <button type="button" id="nav-formula-btn" class="btn-outline-cyan font-mono" style="padding:7px 11px;font-size:12px;font-weight:700;">
+          <button type="button" id="nav-formula-btn" class="btn-outline-cyan font-mono hidden" aria-label="Open formula sheet" style="padding:7px 11px;font-size:12px;font-weight:700;">
             f(x)
           </button>
           <span id="header-total-pts" class="badge badge-coral">0 PTS</span>
@@ -713,6 +763,9 @@
         <div class="card flex flex-col gap-4" style="padding:16px;">
           <div id="subject-grid" class="subject-grid"></div>
           <div id="paper-cards-grid" class="paper-grid"></div>
+          <p class="font-mono text-center" role="timer" aria-label="Time until daily questions rotate at midnight UTC" style="margin:0;font-size:11px;color:var(--text-muted);">
+            New set in <span data-daily-countdown style="font-variant-numeric:tabular-nums;">--:--:--</span> &middot; rotates 00:00 UTC
+          </p>
         </div>
       </section>
 
@@ -992,9 +1045,10 @@
               <div class="font-mono" style="font-size:10px;color:var(--emerald);">MARKS</div>
               <div id="final-solved-count" class="font-pixel" style="font-size:20px;color:#fff;margin-top:4px;">20 / 20M</div>
             </div>
-            <div class="subcard" style="padding:14px;">
-              <div class="font-mono" style="font-size:10px;color:var(--text-muted);">PERCENTILE</div>
-              <div id="final-percentile-badge" class="font-pixel" style="font-size:18px;color:var(--coral);margin-top:4px;">TOP 18%</div>
+            <div id="summary-percentile-box" class="subcard" style="padding:14px;">
+              <div class="font-mono" style="font-size:10px;color:var(--text-muted);">TODAY'S PERCENTILE</div>
+              <div id="final-percentile-badge" class="font-pixel" style="font-size:18px;color:var(--coral);margin-top:4px;" aria-live="polite">...</div>
+              <div id="final-percentile-sub" class="font-mono" style="font-size:10px;color:var(--text-muted);margin-top:4px;"></div>
             </div>
           </div>
 
@@ -1049,33 +1103,42 @@
   <div id="leaderboard-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-panel flex flex-col gap-4">
       <div class="flex items-center justify-between gap-2">
-        <span class="font-pixel" style="font-size:16px;color:var(--cyan);">GLOBAL PERCENTILE STANDINGS</span>
-        <button type="button" id="close-lb-modal-btn" class="btn-dark font-mono" style="padding:6px 10px;font-size:12px;">✕</button>
+        <div class="flex flex-col">
+          <span id="lb-modal-title" class="font-pixel" style="font-size:16px;color:var(--cyan);">DAILY DIVE STANDINGS</span>
+          <span id="lb-modal-subtitle" class="font-mono" style="font-size:11px;color:var(--coral-soft);margin-top:3px;"></span>
+        </div>
+        <button type="button" id="close-lb-modal-btn" class="btn-dark font-mono" style="padding:6px 10px;font-size:12px;" aria-label="Close leaderboard">✕</button>
       </div>
 
-      <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:10px;">
+      <div id="lb-dive-picker" class="flex flex-wrap gap-2"></div>
+
+      <div id="lb-stats-grid" class="grid" style="grid-template-columns:repeat(3,1fr);gap:10px;">
         <div class="subcard text-center" style="padding:10px;">
-          <div class="font-mono" style="font-size:10px;color:var(--text-muted);">CAREER POINTS</div>
-          <div id="modal-career-pts" class="font-pixel" style="font-size:16px;color:#fff;margin-top:3px;">0</div>
+          <div class="font-mono" style="font-size:10px;color:var(--text-muted);">YOUR SCORE</div>
+          <div id="modal-career-pts" class="font-pixel" style="font-size:16px;color:#fff;margin-top:3px;">-</div>
         </div>
         <div class="subcard text-center" style="padding:10px;">
-          <div class="font-mono" style="font-size:10px;color:var(--text-muted);">GLOBAL RANK</div>
-          <div id="modal-global-rank" class="font-pixel" style="font-size:16px;color:var(--cyan);margin-top:3px;">#1,420</div>
+          <div class="font-mono" style="font-size:10px;color:var(--text-muted);">RANK</div>
+          <div id="modal-global-rank" class="font-pixel" style="font-size:16px;color:var(--cyan);margin-top:3px;">-</div>
         </div>
         <div class="subcard text-center" style="padding:10px;">
           <div class="font-mono" style="font-size:10px;color:var(--text-muted);">PERCENTILE</div>
-          <div id="modal-percentile-val" class="font-pixel" style="font-size:16px;color:var(--emerald);margin-top:3px;">TOP 18%</div>
+          <div id="modal-percentile-val" class="font-pixel" style="font-size:16px;color:var(--emerald);margin-top:3px;">-</div>
         </div>
       </div>
 
-      <div style="overflow-x:auto;border:1px solid var(--border-slate);border-radius:11px;">
+      <p id="lb-empty-note" class="subcard text-center font-mono hidden" style="padding:16px;font-size:12px;color:var(--text-muted);margin:0;">
+        Finish a daily dive to unlock your percentile. Each dive has its own standings, ranked only against real divers who completed it today.
+      </p>
+
+      <div id="lb-table-wrap" style="overflow-x:auto;border:1px solid var(--border-slate);border-radius:11px;">
         <table class="lb-table">
           <thead>
             <tr>
               <th class="text-left">Rank</th>
               <th class="text-left">Diver</th>
               <th class="text-right">Points</th>
-              <th class="text-right">Percentile</th>
+              <th class="text-right">Marks</th>
             </tr>
           </thead>
           <tbody id="leaderboard-tbody"></tbody>
@@ -1110,15 +1173,47 @@
         return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}-${String(now.getUTCDate()).padStart(2, '0')}`;
       }
 
+      const DAY_MS = 24 * 60 * 60 * 1000;
+      let activeDayKey = getUtcDateKey();
+
+      function formatHms(totalSec) {
+        const h = Math.floor(totalSec / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
       function updateGmtCountdown() {
         const now = new Date();
+        const dayKey = getUtcDateKey();
+        if (dayKey !== activeDayKey) {
+          activeDayKey = dayKey;
+          handleDailyRotation();
+        }
+
         const nextMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0);
-        const diff = Math.max(0, Math.floor((nextMidnight - now.getTime()) / 1000));
-        const str = `${String(Math.floor(diff / 3600)).padStart(2, '0')}:${String(Math.floor((diff % 3600) / 60)).padStart(2, '0')}:${String(diff % 60).padStart(2, '0')}`;
-        const h1 = document.getElementById('header-gmt-countdown');
+        const msLeft = Math.max(0, nextMidnight - now.getTime());
+        const str = formatHms(Math.ceil(msLeft / 1000) % 86400);
+
+        document.querySelectorAll('[data-daily-countdown]').forEach(el => { el.textContent = str; });
         const b = document.getElementById('utc-date-badge');
-        if (h1) h1.textContent = str;
-        if (b) b.textContent = getUtcDateKey();
+        if (b) b.textContent = dayKey;
+        const d = document.getElementById('daily-rotation-date');
+        if (d) d.textContent = dayKey;
+        const fill = document.getElementById('daily-rotation-fill');
+        if (fill) fill.style.width = `${(((DAY_MS - msLeft) / DAY_MS) * 100).toFixed(2)}%`;
+      }
+
+      // Self-correcting tick aligned to wall-clock seconds so the countdown never drifts
+      function startDailyCountdown() {
+        const tick = () => {
+          updateGmtCountdown();
+          setTimeout(tick, 1000 - (Date.now() % 1000) + 10);
+        };
+        tick();
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) updateGmtCountdown();
+        });
       }
 
       function seededShuffle(arr, seedStr) {
@@ -1168,60 +1263,59 @@
           units: [
             { id: 'U1', code: 'WPH11/01', name: 'Mechanics and Materials' },
             { id: 'U2', code: 'WPH12/01', name: 'Waves and Electricity' },
-            { id: 'U4', code: 'WPH14/01', name: 'Further Mechanics, Fields & Particles' }
+            { id: 'U3', code: 'WPH13/01', name: 'Practical Skills in Physics I' },
+            { id: 'U4', code: 'WPH14/01', name: 'Further Mechanics, Fields and Particles' },
+            { id: 'U5', code: 'WPH15/01', name: 'Thermodynamics, Radiation, Oscillations and Cosmology' },
+            { id: 'U6', code: 'WPH16/01', name: 'Practical Skills in Physics II' }
           ]
         },
         CHEMISTRY: {
           label: 'Chemistry',
           units: [
-            { id: 'U1', code: 'WCH11/01', name: 'Structure, Bonding & Intro Organic' },
-            { id: 'U2', code: 'WCH12/01', name: 'Energetics, Group Chemistry & Halogenoalkanes' }
+            { id: 'U1', code: 'WCH11/01', name: 'Structure, Bonding and Introduction to Organic Chemistry' },
+            { id: 'U2', code: 'WCH12/01', name: 'Energetics, Group Chemistry, Halogenoalkanes and Alcohols' },
+            { id: 'U3', code: 'WCH13/01', name: 'Practical Skills in Chemistry I' },
+            { id: 'U4', code: 'WCH14/01', name: 'Rates, Equilibria and Further Organic Chemistry' },
+            { id: 'U5', code: 'WCH15/01', name: 'Transition Metals and Organic Nitrogen Chemistry' },
+            { id: 'U6', code: 'WCH16/01', name: 'Practical Skills in Chemistry II' }
           ]
         },
         BIOLOGY: {
           label: 'Biology',
           units: [
-            { id: 'U1', code: 'WBI11/01', name: 'Molecules, Diet, Transport & Health' },
-            { id: 'U2', code: 'WBI12/01', name: 'Cells, Development, Biodiversity & Conservation' }
+            { id: 'U1', code: 'WBI11/01', name: 'Molecules, Diet, Transport and Health' },
+            { id: 'U2', code: 'WBI12/01', name: 'Cells, Development, Biodiversity and Conservation' },
+            { id: 'U3', code: 'WBI13/01', name: 'Practical Skills in Biology I' },
+            { id: 'U4', code: 'WBI14/01', name: 'Energy, Environment, Microbiology and Immunity' },
+            { id: 'U5', code: 'WBI15/01', name: 'Respiration, Internal Environment, Coordination and Gene Technology' },
+            { id: 'U6', code: 'WBI16/01', name: 'Practical Skills in Biology II' }
           ]
         },
         ECONOMICS: {
           label: 'Economics',
           units: [
             { id: 'U1', code: 'WEC11/01', name: 'Markets in Action' },
-            { id: 'U2', code: 'WEC12/01', name: 'Macroeconomic Performance and Policy' }
+            { id: 'U2', code: 'WEC12/01', name: 'Macroeconomic Performance and Policy' },
+            { id: 'U3', code: 'WEC13/01', name: 'Business Behaviour' },
+            { id: 'U4', code: 'WEC14/01', name: 'Developments in the Global Economy' }
           ]
         },
         BUSINESS: {
           label: 'Business',
           units: [
             { id: 'U1', code: 'WBS11/01', name: 'Marketing and People' },
-            { id: 'U2', code: 'WBS12/01', name: 'Managing Business Activities' }
-          ]
-        },
-        ACCOUNTING: {
-          label: 'Accounting',
-          units: [
-            { id: 'U1', code: 'WAC11/01', name: 'The Accounting System and Costing' },
-            { id: 'U2', code: 'WAC12/01', name: 'Corporate and Management Accounting' }
+            { id: 'U2', code: 'WBS12/01', name: 'Managing Business Activities' },
+            { id: 'U3', code: 'WBS13/01', name: 'Business Decisions and Strategy' },
+            { id: 'U4', code: 'WBS14/01', name: 'Global Business' }
           ]
         },
         GEOGRAPHY: {
           label: 'Geography',
           units: [
-            { id: 'U1', code: 'WGE01/01', name: 'Global Challenges' }
-          ]
-        },
-        HISTORY: {
-          label: 'History',
-          units: [
-            { id: 'U1', code: 'WHI01/01', name: 'Depth Study with Interpretations' }
-          ]
-        },
-        IT: {
-          label: 'Information Technology',
-          units: [
-            { id: 'U1', code: 'WIT11/01', name: 'Information Technology Systems' }
+            { id: 'U1', code: 'WGE01/01', name: 'Global Challenges' },
+            { id: 'U2', code: 'WGE02/01', name: 'Geographical Investigations' },
+            { id: 'U3', code: 'WGE03/01', name: 'Contested Planet' },
+            { id: 'U4', code: 'WGE04/01', name: 'Researching Geography' }
           ]
         }
       };
@@ -1303,6 +1397,298 @@
           </svg>`
         }
       };
+
+      // Spec-aligned practice questions for units without archived past-paper items.
+      // Labelled "Practice" so they are never presented as genuine past-paper questions.
+      function practiceExact(subject, unit, code, n, marks, placeholder, stem, answers, scheme) {
+        return {
+          id: `${code.replace('/', '_')}_PR${n}`, subject, unit, paperCode: code, examSeries: 'Practice', qNumber: `P${n}`,
+          marks, secPerMark: marks >= 5 ? 68 : 72, format: 'exact', placeholder,
+          question: `<div class="q-subpart"><span>${stem}</span><span class="q-submarks">(${marks})</span></div>`,
+          acceptedAnswers: answers, markScheme: scheme
+        };
+      }
+      function practiceRubric(subject, unit, code, n, marks, stem, rubricCriteria, scheme) {
+        return {
+          id: `${code.replace('/', '_')}_PR${n}`, subject, unit, paperCode: code, examSeries: 'Practice', qNumber: `P${n}`,
+          marks, secPerMark: 72, format: 'rubric',
+          question: `<div class="q-subpart"><span>${stem}</span><span class="q-submarks">(${marks})</span></div>`,
+          rubricCriteria, markScheme: scheme
+        };
+      }
+
+      const PRACTICE_QUESTIONS = [
+        // ---------- PHYSICS WPH13: Practical Skills in Physics I ----------
+        practiceExact('PHYSICS', 'U3', 'WPH13/01', 1, 5, 'Enter percentage uncertainty...',
+          'A student measures the diameter of a wire as 0.50 mm ± 0.01 mm using a micrometer. Calculate the percentage uncertainty in the cross-sectional area of the wire.',
+          ['4', '4%'], '<strong>M1:</strong> % uncertainty in <em>d</em> = (0.01 / 0.50) × 100% = 2%.<br/><strong>A1:</strong> <em>A</em> ∝ <em>d</em>², so % uncertainty = 2 × 2% = <strong>4</strong>%.'),
+        practiceExact('PHYSICS', 'U3', 'WPH13/01', 2, 5, 'Enter period in s...',
+          'The time for 10 complete oscillations of a pendulum is measured three times: 14.2 s, 14.6 s and 14.4 s. Calculate the mean period of the pendulum in s.',
+          ['1.44'], '<strong>M1:</strong> Mean time for 10 oscillations = (14.2 + 14.6 + 14.4) / 3 = 14.4 s.<br/><strong>A1:</strong> <em>T</em> = 14.4 / 10 = <strong>1.44</strong> s.'),
+        practiceExact('PHYSICS', 'U3', 'WPH13/01', 3, 5, 'Enter percentage uncertainty...',
+          'Repeat readings of a distance are 2.46 m, 2.52 m and 2.49 m. Using half the range as the uncertainty, calculate the percentage uncertainty in the mean distance to 2 significant figures.',
+          ['1.2', '1.2%'], '<strong>M1:</strong> Mean = 2.49 m; uncertainty = ½(2.52 − 2.46) = 0.03 m.<br/><strong>A1:</strong> (0.03 / 2.49) × 100% = <strong>1.2</strong>%.'),
+        practiceExact('PHYSICS', 'U3', 'WPH13/01', 4, 5, 'Enter resistance in Ω...',
+          'A graph of potential difference <em>V</em> against current <em>I</em> for a resistor is a straight line through (0.10 A, 0.50 V) and (0.50 A, 2.50 V). Calculate the resistance from the gradient in Ω.',
+          ['5', '5.0'], '<strong>M1:</strong> Gradient = (2.50 − 0.50) / (0.50 − 0.10) = 2.00 / 0.40.<br/><strong>A1:</strong> <em>R</em> = <strong>5.0</strong> Ω.'),
+
+        // ---------- PHYSICS WPH15: Thermodynamics, Radiation, Oscillations and Cosmology ----------
+        practiceExact('PHYSICS', 'U5', 'WPH15/01', 1, 5, 'Enter specific heat capacity in J kg⁻¹ K⁻¹...',
+          'A 0.50 kg sample of liquid is heated by 25.2 kJ and its temperature rises by 12 K. Calculate the specific heat capacity of the liquid in J kg⁻¹ K⁻¹.',
+          ['4200'], '<strong>M1:</strong> Δ<em>E</em> = <em>mc</em>Δ<em>θ</em> ⇒ <em>c</em> = 25 200 / (0.50 × 12).<br/><strong>A1:</strong> <em>c</em> = <strong>4200</strong> J kg⁻¹ K⁻¹.'),
+        practiceExact('PHYSICS', 'U5', 'WPH15/01', 2, 5, 'Enter half-life in s...',
+          'A radioactive isotope has a decay constant of 2.0 × 10⁻³ s⁻¹. Calculate its half-life in s.',
+          ['347', '346.6', '350'], '<strong>M1:</strong> <em>t</em><sub>½</sub> = ln 2 / <em>λ</em> = 0.693 / (2.0 × 10⁻³).<br/><strong>A1:</strong> <strong>347</strong> s.'),
+        practiceExact('PHYSICS', 'U5', 'WPH15/01', 3, 5, 'Enter period in s...',
+          'A mass of 0.40 kg oscillates with simple harmonic motion on a spring of stiffness 160 N m⁻¹. Calculate the period of oscillation in s.',
+          ['0.314', '0.31'], '<strong>M1:</strong> <em>T</em> = 2π√(<em>m</em>/<em>k</em>) = 2π√(0.40 / 160) = 2π × 0.050.<br/><strong>A1:</strong> <em>T</em> = <strong>0.314</strong> s.'),
+        practiceExact('PHYSICS', 'U5', 'WPH15/01', 4, 5, 'Enter surface temperature in K...',
+          'The peak wavelength in the spectrum of a star is 500 nm. Using Wien’s law, calculate the surface temperature of the star in K.',
+          ['5800', '5796', '5790'], '<strong>M1:</strong> <em>λ</em><sub>max</sub><em>T</em> = 2.898 × 10⁻³ m K ⇒ <em>T</em> = 2.898 × 10⁻³ / 5.00 × 10⁻⁷.<br/><strong>A1:</strong> <em>T</em> = <strong>5800</strong> K (5796 K).'),
+
+        // ---------- PHYSICS WPH16: Practical Skills in Physics II ----------
+        practiceExact('PHYSICS', 'U6', 'WPH16/01', 1, 5, 'Enter time constant in s...',
+          'For a discharging capacitor, a graph of ln(<em>V</em>/V) against time <em>t</em> is a straight line with gradient −0.025 s⁻¹. Calculate the time constant <em>RC</em> in s.',
+          ['40'], '<strong>M1:</strong> ln <em>V</em> = ln <em>V</em><sub>0</sub> − <em>t</em>/<em>RC</em>, so gradient = −1/<em>RC</em>.<br/><strong>A1:</strong> <em>RC</em> = 1 / 0.025 = <strong>40</strong> s.'),
+        practiceExact('PHYSICS', 'U6', 'WPH16/01', 2, 5, 'Enter percentage difference...',
+          'An experiment gives a value of 9.62 m s⁻² for <em>g</em>. The accepted value is 9.81 m s⁻². Calculate the percentage difference to 2 significant figures.',
+          ['1.9', '1.94'], '<strong>M1:</strong> % difference = (9.81 − 9.62) / 9.81 × 100%.<br/><strong>A1:</strong> <strong>1.9</strong>%.'),
+        practiceExact('PHYSICS', 'U6', 'WPH16/01', 3, 5, 'Enter percentage uncertainty...',
+          'The density of a cube is found from its mass (±1.0%) and the length of one side (±0.5%). Calculate the percentage uncertainty in the density.',
+          ['2.5', '2.5%'], '<strong>M1:</strong> <em>ρ</em> = <em>m</em>/<em>l</em>³ ⇒ % unc = 1.0% + 3 × 0.5%.<br/><strong>A1:</strong> <strong>2.5</strong>%.'),
+        practiceExact('PHYSICS', 'U6', 'WPH16/01', 4, 5, 'Enter value of n...',
+          'It is suggested that <em>T</em> = <em>kl</em><sup><em>n</em></sup>. A graph of lg <em>T</em> against lg <em>l</em> is a straight line through (−1.0, −0.20) and (0.0, 0.30). Determine <em>n</em>.',
+          ['0.5', '0.50'], '<strong>M1:</strong> lg <em>T</em> = <em>n</em> lg <em>l</em> + lg <em>k</em>, so <em>n</em> = gradient.<br/><strong>A1:</strong> <em>n</em> = 0.50 / 1.0 = <strong>0.50</strong>.'),
+
+        // ---------- CHEMISTRY WCH13: Practical Skills in Chemistry I ----------
+        practiceExact('CHEMISTRY', 'U3', 'WCH13/01', 1, 5, 'Enter mean titre in cm³...',
+          'A student records titres of 24.50 cm³ (rough), 23.80 cm³, 23.70 cm³ and 23.75 cm³. Calculate the mean titre using concordant results only.',
+          ['23.75'], '<strong>M1:</strong> Exclude the rough titre; 23.80, 23.70 and 23.75 are concordant (within 0.10 cm³).<br/><strong>A1:</strong> Mean = 71.25 / 3 = <strong>23.75</strong> cm³.'),
+        practiceExact('CHEMISTRY', 'U3', 'WCH13/01', 2, 5, 'Enter percentage uncertainty...',
+          'A balance reads to ±0.005 g. A mass of 1.25 g is found by difference (two readings). Calculate the percentage uncertainty in the mass.',
+          ['0.8', '0.80'], '<strong>M1:</strong> Total uncertainty = 2 × 0.005 = 0.010 g.<br/><strong>A1:</strong> (0.010 / 1.25) × 100% = <strong>0.80</strong>%.'),
+        practiceExact('CHEMISTRY', 'U3', 'WCH13/01', 3, 5, 'Enter value of x...',
+          'Heating 2.46 g of hydrated magnesium sulfate, MgSO<sub>4</sub>·<em>x</em>H<sub>2</sub>O, to constant mass leaves 1.20 g of anhydrous MgSO<sub>4</sub> (<em>M<sub>r</sub></em> = 120.4; H<sub>2</sub>O = 18.0). Calculate <em>x</em>.',
+          ['7'], '<strong>M1:</strong> <em>n</em>(MgSO<sub>4</sub>) = 1.20 / 120.4 = 0.00997 mol; <em>n</em>(H<sub>2</sub>O) = 1.26 / 18.0 = 0.0700 mol.<br/><strong>A1:</strong> Ratio 0.0700 / 0.00997 = 7.02 ⇒ <em>x</em> = <strong>7</strong>.'),
+        practiceExact('CHEMISTRY', 'U3', 'WCH13/01', 4, 5, 'Enter mass in g...',
+          'When a sample of calcium carbonate reacts completely with excess acid, the mass loss due to CO<sub>2</sub> is 0.88 g (CO<sub>2</sub> = 44.0, CaCO<sub>3</sub> = 100.1). Calculate the mass of CaCO<sub>3</sub> in the sample.',
+          ['2', '2.0', '2.00'], '<strong>M1:</strong> <em>n</em>(CO<sub>2</sub>) = 0.88 / 44.0 = 0.020 mol = <em>n</em>(CaCO<sub>3</sub>).<br/><strong>A1:</strong> Mass = 0.020 × 100.1 = <strong>2.00</strong> g.'),
+
+        // ---------- CHEMISTRY WCH14: Rates, Equilibria and Further Organic Chemistry ----------
+        practiceExact('CHEMISTRY', 'U4', 'WCH14/01', 1, 5, 'Enter pH...',
+          'Calculate the pH of 0.025 mol dm⁻³ hydrochloric acid to 2 decimal places.',
+          ['1.6', '1.60'], '<strong>M1:</strong> Strong acid, [H⁺] = 0.025 mol dm⁻³; pH = −log₁₀(0.025).<br/><strong>A1:</strong> pH = <strong>1.60</strong>.'),
+        practiceExact('CHEMISTRY', 'U4', 'WCH14/01', 2, 5, 'Enter pH...',
+          'Ethanoic acid has <em>K<sub>a</sub></em> = 1.74 × 10⁻⁵ mol dm⁻³. Calculate the pH of a 0.100 mol dm⁻³ solution to 2 decimal places.',
+          ['2.88', '2.9'], '<strong>M1:</strong> [H⁺] = √(<em>K<sub>a</sub></em> × [HA]) = √(1.74 × 10⁻⁶) = 1.32 × 10⁻³ mol dm⁻³.<br/><strong>A1:</strong> pH = <strong>2.88</strong>.'),
+        practiceExact('CHEMISTRY', 'U4', 'WCH14/01', 3, 5, 'Enter Kc...',
+          'For H<sub>2</sub>(g) + I<sub>2</sub>(g) ⇌ 2HI(g), the equilibrium concentrations are [H<sub>2</sub>] = 0.010, [I<sub>2</sub>] = 0.010 and [HI] = 0.070 mol dm⁻³. Calculate <em>K<sub>c</sub></em>.',
+          ['49'], '<strong>M1:</strong> <em>K<sub>c</sub></em> = [HI]² / ([H<sub>2</sub>][I<sub>2</sub>]) = 0.0049 / 0.00010.<br/><strong>A1:</strong> <em>K<sub>c</sub></em> = <strong>49</strong> (no units).'),
+        practiceExact('CHEMISTRY', 'U4', 'WCH14/01', 4, 5, 'Enter rate constant...',
+          'The rate equation is rate = <em>k</em>[A]²[B]. When [A] = 0.20 and [B] = 0.30 mol dm⁻³, the rate is 3.6 × 10⁻³ mol dm⁻³ s⁻¹. Calculate <em>k</em> in dm⁶ mol⁻² s⁻¹.',
+          ['0.3', '0.30'], '<strong>M1:</strong> <em>k</em> = 3.6 × 10⁻³ / (0.20² × 0.30) = 3.6 × 10⁻³ / 0.012.<br/><strong>A1:</strong> <em>k</em> = <strong>0.30</strong> dm⁶ mol⁻² s⁻¹.'),
+
+        // ---------- CHEMISTRY WCH15: Transition Metals and Organic Nitrogen Chemistry ----------
+        practiceExact('CHEMISTRY', 'U5', 'WCH15/01', 1, 5, 'Enter E⦵cell in V...',
+          'Given <em>E</em><sup>⦵</sup>(Zn²⁺/Zn) = −0.76 V and <em>E</em><sup>⦵</sup>(Cu²⁺/Cu) = +0.34 V, calculate the standard e.m.f. of the zinc–copper cell.',
+          ['1.1', '1.10'], '<strong>M1:</strong> <em>E</em><sup>⦵</sup><sub>cell</sub> = <em>E</em><sup>⦵</sup>(positive electrode) − <em>E</em><sup>⦵</sup>(negative electrode) = 0.34 − (−0.76).<br/><strong>A1:</strong> <strong>+1.10</strong> V.'),
+        practiceExact('CHEMISTRY', 'U5', 'WCH15/01', 2, 5, 'Enter concentration in mol dm⁻³...',
+          '25.0 cm³ of an Fe²⁺ solution reacts with 22.0 cm³ of 0.0200 mol dm⁻³ KMnO<sub>4</sub> in acid: MnO<sub>4</sub>⁻ + 8H⁺ + 5Fe²⁺ → Mn²⁺ + 5Fe³⁺ + 4H<sub>2</sub>O. Calculate [Fe²⁺].',
+          ['0.088', '0.0880'], '<strong>M1:</strong> <em>n</em>(MnO<sub>4</sub>⁻) = 0.0220 × 0.0200 = 4.40 × 10⁻⁴ mol ⇒ <em>n</em>(Fe²⁺) = 2.20 × 10⁻³ mol.<br/><strong>A1:</strong> [Fe²⁺] = 2.20 × 10⁻³ / 0.0250 = <strong>0.0880</strong> mol dm⁻³.'),
+        practiceExact('CHEMISTRY', 'U5', 'WCH15/01', 3, 5, 'Enter oxidation number...',
+          'Deduce the oxidation number of chromium in the dichromate(VI) ion, Cr<sub>2</sub>O<sub>7</sub>²⁻.',
+          ['6', '+6'], '<strong>M1:</strong> 2Cr + 7(−2) = −2 ⇒ 2Cr = +12.<br/><strong>A1:</strong> Cr = <strong>+6</strong>.'),
+        practiceExact('CHEMISTRY', 'U5', 'WCH15/01', 4, 5, 'Enter mass of copper in g...',
+          'Cu²⁺ ions in a 25.0 cm³ sample liberate iodine (2Cu²⁺ + 4I⁻ → 2CuI + I<sub>2</sub>), which reacts with 20.0 cm³ of 0.100 mol dm⁻³ Na<sub>2</sub>S<sub>2</sub>O<sub>3</sub> (I<sub>2</sub> + 2S<sub>2</sub>O<sub>3</sub>²⁻ → 2I⁻ + S<sub>4</sub>O<sub>6</sub>²⁻). Calculate the mass of copper in the sample (Cu = 63.5).',
+          ['0.127'], '<strong>M1:</strong> <em>n</em>(S<sub>2</sub>O<sub>3</sub>²⁻) = 2.00 × 10⁻³ mol; Cu²⁺ : S<sub>2</sub>O<sub>3</sub>²⁻ = 1 : 1.<br/><strong>A1:</strong> Mass = 2.00 × 10⁻³ × 63.5 = <strong>0.127</strong> g.'),
+
+        // ---------- CHEMISTRY WCH16: Practical Skills in Chemistry II ----------
+        practiceExact('CHEMISTRY', 'U6', 'WCH16/01', 1, 5, 'Enter Rf value...',
+          'In thin-layer chromatography a spot travels 3.2 cm while the solvent front travels 8.0 cm from the baseline. Calculate the <em>R</em><sub>f</sub> value.',
+          ['0.4', '0.40'], '<strong>M1:</strong> <em>R</em><sub>f</sub> = distance moved by spot / distance moved by solvent = 3.2 / 8.0.<br/><strong>A1:</strong> <strong>0.40</strong>.'),
+        practiceExact('CHEMISTRY', 'U6', 'WCH16/01', 2, 5, 'Enter relative rate in s⁻¹...',
+          'In an iodine clock experiment the blue-black colour appears after 40 s. Calculate the relative initial rate, 1/<em>t</em>, in s⁻¹.',
+          ['0.025'], '<strong>M1:</strong> Relative rate ∝ 1/<em>t</em> = 1 / 40.<br/><strong>A1:</strong> <strong>0.025</strong> s⁻¹.'),
+        practiceExact('CHEMISTRY', 'U6', 'WCH16/01', 3, 5, 'Enter order...',
+          'When the concentration of reactant X is doubled at constant temperature, the initial rate increases by a factor of four. Deduce the order of reaction with respect to X.',
+          ['2', 'second'], '<strong>M1:</strong> Rate ∝ [X]<sup><em>n</em></sup> ⇒ 2<sup><em>n</em></sup> = 4.<br/><strong>A1:</strong> <em>n</em> = <strong>2</strong> (second order).'),
+        practiceExact('CHEMISTRY', 'U6', 'WCH16/01', 4, 5, 'Enter percentage uncertainty...',
+          'A thermometer reads to ±0.5 °C. A temperature rise of 12.5 °C is calculated from two readings. Calculate the percentage uncertainty in the temperature rise.',
+          ['8', '8%'], '<strong>M1:</strong> Total uncertainty = 2 × 0.5 = 1.0 °C.<br/><strong>A1:</strong> (1.0 / 12.5) × 100% = <strong>8</strong>%.'),
+
+        // ---------- BIOLOGY WBI13: Practical Skills in Biology I ----------
+        practiceExact('BIOLOGY', 'U3', 'WBI13/01', 1, 5, 'Enter rate in cm³ min⁻¹...',
+          'An aquatic plant releases 2.4 cm³ of oxygen in 4.0 minutes. Calculate the mean rate of oxygen production in cm³ min⁻¹.',
+          ['0.6', '0.60'], '<strong>M1:</strong> Rate = volume / time = 2.4 / 4.0.<br/><strong>A1:</strong> <strong>0.60</strong> cm³ min⁻¹.'),
+        practiceExact('BIOLOGY', 'U3', 'WBI13/01', 2, 5, 'Enter length in μm...',
+          '40 eyepiece graticule divisions line up with 25 stage micrometer divisions, each 10 μm. A cell measures 12 eyepiece divisions. Calculate the actual length of the cell in μm.',
+          ['75'], '<strong>M1:</strong> 1 eyepiece division = (25 × 10) / 40 = 6.25 μm.<br/><strong>A1:</strong> 12 × 6.25 = <strong>75</strong> μm.'),
+        practiceExact('BIOLOGY', 'U3', 'WBI13/01', 3, 5, 'Enter percentage change...',
+          'A potato cylinder has a mass of 2.50 g before and 2.20 g after soaking in sucrose solution. Calculate the percentage change in mass.',
+          ['-12', '−12', '12'], '<strong>M1:</strong> % change = (2.20 − 2.50) / 2.50 × 100%.<br/><strong>A1:</strong> <strong>−12</strong>%.'),
+        practiceExact('BIOLOGY', 'U3', 'WBI13/01', 4, 5, 'Enter rate in s⁻¹...',
+          'An enzyme reaction reaches its end point in 25 s. Calculate the rate of reaction as 1/time in s⁻¹.',
+          ['0.04', '0.040'], '<strong>M1:</strong> Rate = 1 / <em>t</em> = 1 / 25.<br/><strong>A1:</strong> <strong>0.040</strong> s⁻¹.'),
+
+        // ---------- BIOLOGY WBI14: Energy, Environment, Microbiology and Immunity ----------
+        practiceExact('BIOLOGY', 'U4', 'WBI14/01', 1, 5, 'Enter NPP in kJ m⁻² yr⁻¹...',
+          'Grassland producers have a gross primary productivity of 25 000 kJ m⁻² yr⁻¹ and respiratory losses of 15 500 kJ m⁻² yr⁻¹. Calculate the net primary productivity.',
+          ['9500'], '<strong>M1:</strong> NPP = GPP − R = 25 000 − 15 500.<br/><strong>A1:</strong> <strong>9500</strong> kJ m⁻² yr⁻¹.'),
+        practiceExact('BIOLOGY', 'U4', 'WBI14/01', 2, 5, 'Enter efficiency in %...',
+          'Primary consumers obtain 950 kJ m⁻² yr⁻¹ from producers with an NPP of 9500 kJ m⁻² yr⁻¹. Calculate the percentage efficiency of energy transfer.',
+          ['10', '10%'], '<strong>M1:</strong> Efficiency = (950 / 9500) × 100%.<br/><strong>A1:</strong> <strong>10</strong>%.'),
+        practiceExact('BIOLOGY', 'U4', 'WBI14/01', 3, 5, 'Enter number of bacteria...',
+          'A culture starts with 100 bacterial cells, and the population doubles every 20 minutes during the exponential phase. Calculate the number of cells after 2 hours.',
+          ['6400'], '<strong>M1:</strong> Generations = 120 / 20 = 6; <em>N</em> = <em>N</em><sub>0</sub> × 2<sup><em>n</em></sup> = 100 × 2⁶.<br/><strong>A1:</strong> <strong>6400</strong> cells.'),
+        practiceExact('BIOLOGY', 'U4', 'WBI14/01', 4, 5, 'Enter cells in millions per cm³...',
+          '0.1 cm³ of a 10⁻⁵ dilution of a culture is spread on agar and 48 colonies grow. Calculate the number of bacteria in the original culture, in millions per cm³.',
+          ['48'], '<strong>M1:</strong> Cells per cm³ = 48 × 10⁵ / 0.1 = 4.8 × 10⁷.<br/><strong>A1:</strong> <strong>48</strong> million cm⁻³.'),
+
+        // ---------- BIOLOGY WBI15: Respiration, Internal Environment, Coordination and Gene Technology ----------
+        practiceExact('BIOLOGY', 'U5', 'WBI15/01', 1, 5, 'Enter RQ...',
+          'Respiration of the lipid triolein: C<sub>57</sub>H<sub>104</sub>O<sub>6</sub> + 80O<sub>2</sub> → 57CO<sub>2</sub> + 52H<sub>2</sub>O. Calculate the respiratory quotient to 2 decimal places.',
+          ['0.71', '0.713'], '<strong>M1:</strong> RQ = CO<sub>2</sub> produced / O<sub>2</sub> consumed = 57 / 80.<br/><strong>A1:</strong> <strong>0.71</strong>.'),
+        practiceExact('BIOLOGY', 'U5', 'WBI15/01', 2, 5, 'Enter speed in m s⁻¹...',
+          'An action potential travels 0.30 m along a myelinated axon in 2.5 ms. Calculate the conduction speed in m s⁻¹.',
+          ['120'], '<strong>M1:</strong> Speed = 0.30 / (2.5 × 10⁻³).<br/><strong>A1:</strong> <strong>120</strong> m s⁻¹.'),
+        practiceExact('BIOLOGY', 'U5', 'WBI15/01', 3, 5, 'Enter number of DNA molecules...',
+          'PCR starts with a single double-stranded DNA molecule. Assuming 100% efficiency, calculate the number of copies after 10 cycles.',
+          ['1024'], '<strong>M1:</strong> Copies = 2<sup><em>n</em></sup> = 2¹⁰.<br/><strong>A1:</strong> <strong>1024</strong>.'),
+        practiceExact('BIOLOGY', 'U5', 'WBI15/01', 4, 5, 'Enter percentage reabsorbed...',
+          'The glomerular filtration rate is 125 cm³ min⁻¹ and urine is produced at 1.0 cm³ min⁻¹. Calculate the percentage of filtrate reabsorbed, to 1 decimal place.',
+          ['99.2'], '<strong>M1:</strong> Reabsorbed = 125 − 1.0 = 124 cm³ min⁻¹; (124 / 125) × 100%.<br/><strong>A1:</strong> <strong>99.2</strong>%.'),
+
+        // ---------- BIOLOGY WBI16: Practical Skills in Biology II ----------
+        practiceExact('BIOLOGY', 'U6', 'WBI16/01', 1, 5, 'Enter degrees of freedom...',
+          'A dihybrid cross produces offspring in four phenotypic classes. State the number of degrees of freedom for a chi-squared test.',
+          ['3'], '<strong>M1:</strong> Degrees of freedom = number of categories − 1 = 4 − 1.<br/><strong>A1:</strong> <strong>3</strong>.'),
+        practiceExact('BIOLOGY', 'U6', 'WBI16/01', 2, 5, 'Enter χ² value...',
+          'Observed numbers in two categories are 60 and 40; the expected numbers are 50 and 50. Calculate χ².',
+          ['4', '4.0'], '<strong>M1:</strong> χ² = Σ(<em>O</em> − <em>E</em>)² / <em>E</em> = 100/50 + 100/50.<br/><strong>A1:</strong> <strong>4.0</strong>.'),
+        practiceExact('BIOLOGY', 'U6', 'WBI16/01', 3, 5, 'Enter Q10...',
+          'The rate of an enzyme-controlled reaction is 9 units at 20 °C and 18 units at 30 °C. Calculate the temperature coefficient, <em>Q</em><sub>10</sub>.',
+          ['2', '2.0'], '<strong>M1:</strong> <em>Q</em><sub>10</sub> = rate at (<em>t</em> + 10) / rate at <em>t</em> = 18 / 9.<br/><strong>A1:</strong> <strong>2.0</strong>.'),
+        practiceExact('BIOLOGY', 'U6', 'WBI16/01', 4, 5, 'Enter percentage cover...',
+          'A point quadrat frame is used 10 times with 10 pins each time. A species is touched by 30 pins in total. Calculate the percentage cover.',
+          ['30', '30%'], '<strong>M1:</strong> % cover = (30 / 100) × 100%.<br/><strong>A1:</strong> <strong>30</strong>%.'),
+
+        // ---------- ECONOMICS WEC13: Business Behaviour ----------
+        practiceExact('ECONOMICS', 'U3', 'WEC13/01', 1, 4, 'Enter concentration ratio in %...',
+          'Total market sales are £800m. The four largest firms have sales of £200m, £150m, £120m and £90m. Calculate the four-firm concentration ratio.',
+          ['70', '70%'], '<strong>M1:</strong> CR<sub>4</sub> = (200 + 150 + 120 + 90) / 800 × 100%.<br/><strong>A1:</strong> <strong>70</strong>%.'),
+        practiceExact('ECONOMICS', 'U3', 'WEC13/01', 2, 4, 'Enter profit in £...',
+          'A firm sells 2000 units at a price of £50. Its average total cost at this output is £42. Calculate the firm’s total profit.',
+          ['16000', '£16000', '16,000'], '<strong>M1:</strong> Profit = (AR − ATC) × Q = (£50 − £42) × 2000.<br/><strong>A1:</strong> <strong>£16,000</strong>.'),
+        practiceRubric('ECONOMICS', 'U3', 'WEC13/01', 3, 14,
+          'Evaluate the likely effects on consumers of a merger between two large firms in an oligopolistic market.',
+          [
+            { code: 'KAA1', text: 'Explains increased market concentration and market power (price setting above MC).', keywords: ['market power', 'concentration', 'price', 'monopoly'] },
+            { code: 'KAA2', text: 'Analyses economies of scale lowering average costs, with possible lower prices.', keywords: ['economies of scale', 'average cost', 'lower prices'] },
+            { code: 'EV1', text: 'Evaluates regulation (competition authority), contestability and barriers to entry.', keywords: ['regulation', 'contestable', 'barriers', 'competition'] },
+            { code: 'EV2', text: 'Evaluates dynamic efficiency vs X-inefficiency and reduced consumer choice.', keywords: ['dynamic efficiency', 'x-inefficiency', 'choice', 'innovation'] }
+          ],
+          '<strong>KAA (8m):</strong> A merger raises the concentration ratio and market power, allowing higher prices and reduced choice, though scale economies may cut costs.<br/><strong>Evaluation (6m):</strong> Outcome depends on regulation, contestability, whether cost savings are passed on, and the risk of X-inefficiency.'),
+
+        // ---------- ECONOMICS WEC14: Developments in the Global Economy ----------
+        practiceExact('ECONOMICS', 'U4', 'WEC14/01', 1, 4, 'Enter terms of trade index...',
+          'A country’s index of export prices is 120 and its index of import prices is 96. Calculate its terms of trade index.',
+          ['125'], '<strong>M1:</strong> Terms of trade = (index of export prices / index of import prices) × 100 = (120 / 96) × 100.<br/><strong>A1:</strong> <strong>125</strong>.'),
+        practiceExact('ECONOMICS', 'U4', 'WEC14/01', 2, 4, 'Enter balance in £bn...',
+          'A country has a trade in goods balance of −£40bn, trade in services +£25bn, primary income −£5bn and secondary income −£3bn. Calculate the current account balance in £bn.',
+          ['-23', '−23', '-£23bn'], '<strong>M1:</strong> Current account = −40 + 25 − 5 − 3.<br/><strong>A1:</strong> <strong>−£23bn</strong> (deficit).'),
+        practiceRubric('ECONOMICS', 'U4', 'WEC14/01', 3, 14,
+          'Evaluate the likely impact of imposing import tariffs on a developing economy.',
+          [
+            { code: 'KAA1', text: 'Explains a tariff raising import prices and protecting domestic (infant) industries.', keywords: ['tariff', 'infant industry', 'import', 'domestic'] },
+            { code: 'KAA2', text: 'Analyses government revenue, employment and current account effects.', keywords: ['revenue', 'employment', 'current account'] },
+            { code: 'EV1', text: 'Evaluates retaliation, WTO rules and the loss of comparative advantage.', keywords: ['retaliation', 'wto', 'comparative advantage'] },
+            { code: 'EV2', text: 'Evaluates higher consumer prices, inefficiency and deadweight loss.', keywords: ['consumer', 'inefficiency', 'deadweight', 'prices'] }
+          ],
+          '<strong>KAA (8m):</strong> Tariffs raise import prices, shift demand to domestic producers, raise revenue and may improve the current account.<br/><strong>Evaluation (6m):</strong> Retaliation, WTO constraints, higher costs for consumers and firms using imported inputs, and protected firms becoming inefficient.'),
+
+        // ---------- BUSINESS WBS13: Business Decisions and Strategy ----------
+        practiceExact('BUSINESS', 'U3', 'WBS13/01', 1, 4, 'Enter ARR in %...',
+          'A project costs £200 000. Over 5 years it generates a total net return, after deducting the initial cost, of £150 000. Calculate the average rate of return (ARR).',
+          ['15', '15%'], '<strong>M1:</strong> Average annual return = £150 000 / 5 = £30 000.<br/><strong>A1:</strong> ARR = (£30 000 / £200 000) × 100% = <strong>15</strong>%.'),
+        practiceExact('BUSINESS', 'U3', 'WBS13/01', 2, 4, 'Enter payback period in years...',
+          'An investment costs £120 000 and generates net cash inflows of £40 000 per year. Calculate the payback period.',
+          ['3', '3 years'], '<strong>M1:</strong> Payback = initial cost / annual net cash inflow = £120 000 / £40 000.<br/><strong>A1:</strong> <strong>3</strong> years.'),
+        practiceRubric('BUSINESS', 'U3', 'WBS13/01', 3, 12,
+          'Assess the usefulness of the Ansoff matrix to a business choosing a growth strategy.',
+          [
+            { code: 'K1', text: 'Identifies the four strategies: market penetration, market development, product development, diversification.', keywords: ['penetration', 'market development', 'product development', 'diversification'] },
+            { code: 'An2', text: 'Analyses how risk rises as the business moves away from existing products and markets.', keywords: ['risk', 'existing', 'new market'] },
+            { code: 'Ev2', text: 'Evaluates limitations: ignores competitors, finance and external factors; only a starting point.', keywords: ['competitor', 'limitation', 'however', 'depends'] }
+          ],
+          '<strong>K/App/An (8m):</strong> Structures strategic options and their relative risk, helping managers allocate resources.<br/><strong>Evaluation (4m):</strong> It is a simplification that ignores competitor actions, finance and the external environment.'),
+
+        // ---------- BUSINESS WBS14: Global Business ----------
+        practiceExact('BUSINESS', 'U4', 'WBS14/01', 1, 4, 'Enter price in $...',
+          'A UK firm sells a product for £50. The exchange rate is £1 = $1.25. Calculate the price of the product in US dollars.',
+          ['62.5', '62.50', '$62.50'], '<strong>M1:</strong> Price in $ = £50 × 1.25.<br/><strong>A1:</strong> <strong>$62.50</strong>.'),
+        practiceExact('BUSINESS', 'U4', 'WBS14/01', 2, 4, 'Enter percentage growth...',
+          'A multinational’s sales in an emerging market rise from $2.0m to $2.6m in one year. Calculate the percentage growth in sales.',
+          ['30', '30%'], '<strong>M1:</strong> % change = (2.6 − 2.0) / 2.0 × 100%.<br/><strong>A1:</strong> <strong>30</strong>%.'),
+        practiceRubric('BUSINESS', 'U4', 'WBS14/01', 3, 12,
+          'Assess the benefits to a multinational corporation of adopting a glocalisation strategy.',
+          [
+            { code: 'K1', text: 'Defines glocalisation: adapting a global product to local tastes, culture and laws.', keywords: ['glocalisation', 'local', 'culture', 'adapt'] },
+            { code: 'An2', text: 'Analyses higher local sales and brand acceptance compared with standardisation.', keywords: ['sales', 'brand', 'standardisation', 'acceptance'] },
+            { code: 'Ev2', text: 'Evaluates higher costs, loss of economies of scale and brand consistency.', keywords: ['cost', 'economies of scale', 'however', 'depends'] }
+          ],
+          '<strong>K/App/An (8m):</strong> Meeting local preferences increases demand and avoids cultural mistakes.<br/><strong>Evaluation (4m):</strong> Adaptation raises costs and reduces economies of scale compared with a global standardised strategy.'),
+
+        // ---------- GEOGRAPHY WGE02: Geographical Investigations ----------
+        practiceRubric('GEOGRAPHY', 'U2', 'WGE02/01', 1, 6,
+          'Explain one sampling strategy suitable for investigating changes in beach sediment size along a stretch of coastline.',
+          [
+            { code: 'AO1', text: 'Identifies systematic, random or stratified sampling with a clear method.', keywords: ['systematic', 'random', 'stratified', 'transect', 'interval'] },
+            { code: 'AO2', text: 'Explains why it is representative and reduces bias along the coast.', keywords: ['representative', 'bias', 'reliable'] }
+          ],
+          '<strong>AO1/AO2 (6m):</strong> e.g. systematic sampling at fixed intervals along transects ensures even coverage of the beach and reduces bias.'),
+        practiceRubric('GEOGRAPHY', 'U2', 'WGE02/01', 2, 12,
+          'Assess the factors that influence the choice of coastal management strategy for a stretch of coastline.',
+          [
+            { code: 'AO1', text: 'Identifies hard engineering, soft engineering and managed realignment.', keywords: ['hard engineering', 'soft engineering', 'realignment', 'hold the line'] },
+            { code: 'AO2-1', text: 'Analyses cost–benefit, land value, environmental and social factors.', keywords: ['cost', 'benefit', 'value', 'environment'] },
+            { code: 'AO2-2', text: 'Reaches a supported judgement on the most important factor.', keywords: ['however', 'extent', 'overall', 'depends'] }
+          ],
+          '<strong>AO1/AO2 (12m):</strong> Weighs economic value of land and assets, cost–benefit analysis, environmental impact and stakeholder conflict in selecting a strategy.'),
+
+        // ---------- GEOGRAPHY WGE03: Contested Planet ----------
+        practiceRubric('GEOGRAPHY', 'U3', 'WGE03/01', 1, 6,
+          'Explain why levels of energy security vary between countries.',
+          [
+            { code: 'AO1', text: 'Identifies physical availability of energy resources and the energy mix.', keywords: ['resources', 'reserves', 'energy mix', 'availability'] },
+            { code: 'AO2', text: 'Explains import dependency, wealth, technology and geopolitics.', keywords: ['import', 'technology', 'wealth', 'political'] }
+          ],
+          '<strong>AO1/AO2 (6m):</strong> Domestic reserves, a diverse energy mix, wealth to buy and develop technology, and stable trading relationships all increase energy security.'),
+        practiceRubric('GEOGRAPHY', 'U3', 'WGE03/01', 2, 12,
+          'Assess the extent to which conflicts over water resources are likely to increase in the future.',
+          [
+            { code: 'AO1', text: 'Identifies physical and human causes of water insecurity (climate change, population growth).', keywords: ['climate change', 'population', 'demand', 'scarcity'] },
+            { code: 'AO2-1', text: 'Analyses transboundary rivers and competing users (agriculture, industry, domestic).', keywords: ['transboundary', 'river', 'dam', 'agriculture'] },
+            { code: 'AO2-2', text: 'Reaches a judgement considering cooperation, treaties and technology.', keywords: ['treaty', 'cooperation', 'technology', 'however'] }
+          ],
+          '<strong>AO1/AO2 (12m):</strong> Rising demand and climate stress on shared basins raise conflict risk, balanced against water treaties, desalination and efficiency gains.'),
+
+        // ---------- GEOGRAPHY WGE04: Researching Geography ----------
+        practiceRubric('GEOGRAPHY', 'U4', 'WGE04/01', 1, 6,
+          'Explain how a geographer could assess the reliability of secondary sources used in a research report.',
+          [
+            { code: 'AO1', text: 'Identifies source origin, date, author purpose and methodology.', keywords: ['source', 'date', 'author', 'methodology'] },
+            { code: 'AO2', text: 'Explains bias, cross-referencing (triangulation) and sample size.', keywords: ['bias', 'triangulation', 'cross-reference', 'sample'] }
+          ],
+          '<strong>AO1/AO2 (6m):</strong> Check provenance, currency and purpose of the source, and cross-reference with other data to detect bias.'),
+        practiceRubric('GEOGRAPHY', 'U4', 'WGE04/01', 2, 12,
+          'Assess the value of primary fieldwork compared with secondary research when investigating a geographical question.',
+          [
+            { code: 'AO1', text: 'Identifies types of primary data (measurements, questionnaires) and secondary data (census, reports).', keywords: ['primary', 'secondary', 'questionnaire', 'census'] },
+            { code: 'AO2-1', text: 'Analyses accuracy, control over methods, cost, time and scale.', keywords: ['accuracy', 'cost', 'time', 'scale'] },
+            { code: 'AO2-2', text: 'Reaches a judgement that combining both strengthens conclusions.', keywords: ['combine', 'however', 'overall', 'depends'] }
+          ],
+          '<strong>AO1/AO2 (12m):</strong> Primary data is specific and controlled but limited in scale; secondary data gives wider temporal and spatial context. A balanced judgement favours combining both.')
+      ];
 
       const VERIFIED_IAL_QUESTIONS = [
         // ==================== MATHEMATICS: P1 (WMA11/01) ====================
@@ -1867,44 +2253,6 @@
           markScheme: `<strong>K/App/An (8m):</strong> Helps set sales targets, measure margin of safety, and persuade lenders of viability.<br/><strong>Evaluation (4m):</strong> Assumes all units produced are sold without bulk discounts or stepped fixed costs.`
         },
 
-        // ==================== ACCOUNTING: U1, U2 ====================
-        {
-          id: 'WAC11_01_Q2', subject: 'ACCOUNTING', unit: 'U1', paperCode: 'WAC11/01', examSeries: 'Jan 2024', qNumber: '2', marks: 4, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter annual depreciation in £...',
-          question: `<div class="q-subpart"><span>Machinery costing £48 000 has an estimated useful life of 5 years and a residual value of £3 000. Calculate the annual straight-line depreciation charge.</span><span class="q-submarks">(4)</span></div>`,
-          acceptedAnswers: ['9000', '£9000'],
-          markScheme: `<strong>M1:</strong> (£48,000 − £3,000) / 5.<br/><strong>A1:</strong> <strong>£9,000</strong>.`
-        },
-        {
-          id: 'WAC11_01_Q4', subject: 'ACCOUNTING', unit: 'U1', paperCode: 'WAC11/01', examSeries: 'May 2023', qNumber: '4', marks: 12, secPerMark: 72,
-          format: 'rubric',
-          question: `<div class="q-subpart"><span>Evaluate the use of the reducing balance method of depreciation compared to the straight-line method for computer equipment.</span><span class="q-submarks">(12)</span></div>`,
-          rubricCriteria: [
-            { code: 'K1', text: 'Explains reducing balance charges higher depreciation in early years.', keywords: ['early years', 'net book value', 'percentage'] },
-            { code: 'An2', text: 'Links rapid technological obsolescence and rising maintenance costs to matching concept.', keywords: ['obsolescence', 'matching', 'maintenance'] },
-            { code: 'Ev2', text: 'Evaluates complexity of calculation and distortion of early-year profit.', keywords: ['profit', 'complex', 'consistency', 'however'] }
-          ],
-          markScheme: `<strong>K/An (8m):</strong> Matches high early loss of value from rapid IT obsolescence and balances rising repair costs later.<br/><strong>Evaluation (4m):</strong> Reduces reported profit in year 1 and requires consistent application under IAS 16.`
-        },
-        {
-          id: 'WAC12_01_Q2', subject: 'ACCOUNTING', unit: 'U2', paperCode: 'WAC12/01', examSeries: 'Jan 2024', qNumber: '2', marks: 5, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter ROCE in %...',
-          question: `<div class="q-subpart"><span>A company reports operating profit of £84 000, issued ordinary share capital of £300 000, retained earnings of £120 000, and non-current liabilities of £180 000. Calculate the Return on Capital Employed (ROCE) as a percentage.</span><span class="q-submarks">(5)</span></div>`,
-          acceptedAnswers: ['14', '14%'],
-          markScheme: `<strong>M1:</strong> Capital employed = £300,000 + £120,000 + £180,000 = £600,000.<br/><strong>A1:</strong> ROCE = (£84,000 / £600,000) × 100% = <strong>14</strong>%.`
-        },
-        {
-          id: 'WAC12_01_Q5', subject: 'ACCOUNTING', unit: 'U2', paperCode: 'WAC12/01', examSeries: 'Oct 2023', qNumber: '5', marks: 12, secPerMark: 72,
-          format: 'rubric',
-          question: `<div class="q-subpart"><span>Evaluate the use of ratio analysis when comparing the financial performance of two companies in the same industry.</span><span class="q-submarks">(12)</span></div>`,
-          rubricCriteria: [
-            { code: 'K1', text: 'Explains standardisation across different firm sizes using profitability and liquidity ratios.', keywords: ['size', 'profitability', 'liquidity', 'benchmark'] },
-            { code: 'An2', text: 'Analyses identification of trends in ROCE, current ratio, and gearing.', keywords: ['roce', 'gearing', 'trend'] },
-            { code: 'Ev2', text: 'Evaluates limitations: historic cost data, differing accounting policies, and non-financial factors.', keywords: ['historic', 'policies', 'non-financial', 'however'] }
-          ],
-          markScheme: `<strong>K/An (8m):</strong> Enables like-for-like comparison across different scales of capital and highlights liquidity or gearing risks.<br/><strong>Evaluation (4m):</strong> Backward-looking historic figures, window dressing, and differing depreciation/inventory policies limit comparability.`
-        },
-
         // ==================== GEOGRAPHY: U1 ====================
         {
           id: 'WGE01_01_Q2', subject: 'GEOGRAPHY', unit: 'U1', paperCode: 'WGE01/01', examSeries: 'Oct 2023', qNumber: '2', marks: 6, secPerMark: 72,
@@ -1927,214 +2275,321 @@
           ],
           markScheme: `<strong>AO1/AO2 (12m):</strong> Weighs physical hazard characteristics (focal depth, epicentre proximity) against rapid informal urbanisation, weak enforcement of aseismic building codes, and emergency response capacity.`
         },
-
-        // ==================== HISTORY: U1 ====================
-        {
-          id: 'WHI01_01_Q2', subject: 'HISTORY', unit: 'U1', paperCode: 'WHI01/01', examSeries: 'Jan 2024', qNumber: '2', marks: 25, secPerMark: 72,
-          format: 'rubric',
-          question: `<div class="q-subpart"><span>How far do you agree that economic grievances were the primary cause of political instability in the period studied?</span><span class="q-submarks">(25)</span></div>`,
-          rubricCriteria: [
-            { code: 'AO1-1', text: 'Analyses economic pressures (inflation, taxation, unemployment) with precise evidence.', keywords: ['economic', 'inflation', 'tax', 'unemployment'] },
-            { code: 'AO1-2', text: 'Examines alternative political, ideological, or leadership causes.', keywords: ['political', 'leadership', 'ideology', 'government'] },
-            { code: 'AO1-3', text: 'Sustains a comparative judgement weighing relative importance across factors.', keywords: ['however', 'primary', 'judgement', 'extent'] }
-          ],
-          markScheme: `<strong>AO1 (25m):</strong> Requires thematic analysis weighing economic distress against political leadership, institutional legitimacy, and ideological divisions, sustained to a clear conclusion.`
-        },
-
-        // ==================== IT: U1 ====================
-        {
-          id: 'WIT11_01_Q5', subject: 'IT', unit: 'U1', paperCode: 'WIT11/01', examSeries: 'Jan 2024', qNumber: '5', marks: 4, secPerMark: 72,
-          format: 'exact', placeholder: 'Enter transfer time in seconds...',
-          question: `<div class="q-subpart"><span>Calculate the minimum time, in seconds, required to transmit a 25 MB file over a connection with a bandwidth of 40 Mbps.</span><span class="q-submarks">(4)</span></div>`,
-          acceptedAnswers: ['5', '5s'],
-          markScheme: `<strong>M1:</strong> 25 MB = 25 × 8 = 200 megabits; Time = 200 / 40.<br/><strong>A1:</strong> <strong>5</strong> seconds.`
-        },
-        {
-          id: 'WIT11_01_Q7', subject: 'IT', unit: 'U1', paperCode: 'WIT11/01', examSeries: 'May 2023', qNumber: '7', marks: 12, secPerMark: 72,
-          format: 'rubric',
-          question: `<div class="q-subpart"><span>Evaluate the use of cloud-based storage and processing compared to local on-premises servers for a multinational enterprise.</span><span class="q-submarks">(12)</span></div>`,
-          rubricCriteria: [
-            { code: 'AO1', text: 'Identifies elastic scalability, global remote access, and reduced upfront hardware CapEx.', keywords: ['scalability', 'remote', 'hardware', 'cost'] },
-            { code: 'AO2', text: 'Analyses automatic backup/disaster recovery vs dependency on internet latency/bandwidth.', keywords: ['backup', 'latency', 'bandwidth', 'downtime'] },
-            { code: 'AO3', text: 'Evaluates data sovereignty/GDPR compliance, vendor lock-in, and recurring OpEx.', keywords: ['security', 'gdpr', 'vendor', 'however'] }
-          ],
-          markScheme: `<strong>AO1/AO2/AO3 (12m):</strong> Weighs global accessibility, elastic capacity, and disaster recovery against bandwidth dependency, recurring subscription costs, and regulatory data-residency risks.`
-        }
+        ...PRACTICE_QUESTIONS
       ];
 
+      // Paper-specific formula sheets aligned to Pearson Edexcel IAL specifications.
+      // "Booklet" items are printed in the IAL Mathematical Formulae and Statistical Tables / Physics data list.
+      // "Recall" items must be memorised because Pearson does not print them in the exam.
       const FORMULA_ITEMS = [
-        // Pure Mathematics P1 - P4 (MF19)
+        // ===== Mathematics (IAL Mathematical Formulae and Statistical Tables) =====
         {
-          subjects: ['MATHS'], units: ['P1', 'P2', 'P3', 'P4', 'FP1', 'FP2', 'FP3'],
-          paperTag: 'MF19 • Pure Maths (P1–P4)',
-          name: 'Quadratics, Mensuration & Logarithms',
-          kw: 'quadratic roots discriminant sector arc area logarithm',
-          html: `• Roots of <em>ax</em>² + <em>bx</em> + <em>c</em> = 0: &nbsp; <em>x</em> = ${frac('−<em>b</em> ± √(<em>b</em>² − 4<em>ac</em>)', '2<em>a</em>')}<br/>• Circle sector (<em>θ</em> rad): &nbsp; <em>s</em> = <em>rθ</em>, &nbsp; <em>A</em> = ½<em>r</em>²<em>θ</em><br/>• Laws of logs: &nbsp; log<sub><em>a</em></sub>(<em>xy</em>) = log<sub><em>a</em></sub><em>x</em> + log<sub><em>a</em></sub><em>y</em>, &nbsp; log<sub><em>a</em></sub><em>x</em><sup><em>k</em></sup> = <em>k</em> log<sub><em>a</em></sub><em>x</em>`
+          subjects: ['MATHS'], units: ['P1'],
+          paperTag: 'WMA11 • IAL Formulae Booklet (P1)',
+          name: 'Mensuration',
+          kw: 'sphere cone surface area mensuration',
+          html: `• Surface area of sphere = 4π<em>r</em>²<br/>• Area of curved surface of cone = π<em>r</em> × slant height`
         },
         {
-          subjects: ['MATHS'], units: ['P2', 'P3', 'P4'],
-          paperTag: 'MF19 • Pure Maths (P2–P4)',
-          name: 'Series, Binomial & Trapezium Rule',
-          kw: 'arithmetic geometric series sum infinity binomial trapezium',
-          html: `• AP: &nbsp; <em>u<sub>n</sub></em> = <em>a</em> + (<em>n</em> − 1)<em>d</em>, &nbsp; <em>S<sub>n</sub></em> = ½<em>n</em>[2<em>a</em> + (<em>n</em> − 1)<em>d</em>]<br/>• GP: &nbsp; <em>u<sub>n</sub></em> = <em>ar</em><sup><em>n</em>−1</sup>, &nbsp; <em>S<sub>n</sub></em> = ${frac('<em>a</em>(1 − <em>r</em><sup><em>n</em></sup>)', '1 − <em>r</em>')}, &nbsp; <em>S<sub>∞</sub></em> = ${frac('<em>a</em>', '1 − <em>r</em>')} (|<em>r</em>| &lt; 1)<br/>• Trapezium rule: &nbsp; ∫<sub><em>a</em></sub><sup><em>b</em></sup> <em>y</em> d<em>x</em> ≈ ½<em>h</em>[(<em>y</em><sub>0</sub> + <em>y<sub>n</sub></em>) + 2(<em>y</em><sub>1</sub> + … + <em>y</em><sub><em>n</em>−1</sub>)], &nbsp; <em>h</em> = ${frac('<em>b</em> − <em>a</em>', '<em>n</em>')}`
+          subjects: ['MATHS'], units: ['P1'],
+          paperTag: 'WMA11 • Recall (not printed)',
+          name: 'Quadratics, Trigonometry & Radians',
+          kw: 'quadratic formula discriminant sine cosine rule sector arc radians',
+          html: `• <em>x</em> = ${frac('−<em>b</em> ± √(<em>b</em>² − 4<em>ac</em>)', '2<em>a</em>')}, &nbsp; discriminant <em>b</em>² − 4<em>ac</em><br/>• Sine rule: ${frac('<em>a</em>', 'sin <em>A</em>')} = ${frac('<em>b</em>', 'sin <em>B</em>')} &nbsp;|&nbsp; Cosine rule: <em>a</em>² = <em>b</em>² + <em>c</em>² − 2<em>bc</em> cos <em>A</em> &nbsp;|&nbsp; Area = ½<em>ab</em> sin <em>C</em><br/>• Radians: arc <em>s</em> = <em>rθ</em>, sector <em>A</em> = ½<em>r</em>²<em>θ</em>`
         },
         {
-          subjects: ['MATHS'], units: ['P3', 'P4'],
-          paperTag: 'MF19 • Pure Maths (P3–P4)',
-          name: 'Trigonometric Identities & Compound Angles',
-          kw: 'sin cos tan sec cosec cot double angle compound',
-          html: `• sin(<em>A</em> ± <em>B</em>) = sin <em>A</em> cos <em>B</em> ± cos <em>A</em> sin <em>B</em><br/>• cos(<em>A</em> ± <em>B</em>) = cos <em>A</em> cos <em>B</em> ∓ sin <em>A</em> sin <em>B</em><br/>• 1 + tan²<em>θ</em> = sec²<em>θ</em> &nbsp;|&nbsp; 1 + cot²<em>θ</em> = cosec²<em>θ</em><br/>• sin 2<em>A</em> = 2 sin <em>A</em> cos <em>A</em> &nbsp;|&nbsp; cos 2<em>A</em> = cos²<em>A</em> − sin²<em>A</em> = 1 − 2sin²<em>A</em>`
+          subjects: ['MATHS'], units: ['P2'],
+          paperTag: 'WMA12 • IAL Formulae Booklet (P2)',
+          name: 'Series, Binomial, Logarithms & Trapezium Rule',
+          kw: 'arithmetic geometric series binomial logarithm change of base trapezium',
+          html: `• Arithmetic series: &nbsp; <em>u<sub>n</sub></em> = <em>a</em> + (<em>n</em> − 1)<em>d</em>, &nbsp; <em>S<sub>n</sub></em> = ½<em>n</em>(<em>a</em> + <em>l</em>) = ½<em>n</em>[2<em>a</em> + (<em>n</em> − 1)<em>d</em>]<br/>• Geometric series: &nbsp; <em>u<sub>n</sub></em> = <em>ar</em><sup><em>n</em>−1</sup>, &nbsp; <em>S<sub>n</sub></em> = ${frac('<em>a</em>(1 − <em>r</em><sup><em>n</em></sup>)', '1 − <em>r</em>')}, &nbsp; <em>S</em><sub>∞</sub> = ${frac('<em>a</em>', '1 − <em>r</em>')} for |<em>r</em>| &lt; 1<br/>• Binomial (<em>n</em> ∈ ℕ): &nbsp; (<em>a</em> + <em>b</em>)<sup><em>n</em></sup> = <em>a</em><sup><em>n</em></sup> + <sup><em>n</em></sup>C<sub>1</sub><em>a</em><sup><em>n</em>−1</sup><em>b</em> + … + <sup><em>n</em></sup>C<sub><em>r</em></sub><em>a</em><sup><em>n</em>−<em>r</em></sup><em>b</em><sup><em>r</em></sup> + … + <em>b</em><sup><em>n</em></sup><br/>• Change of base: &nbsp; log<sub><em>a</em></sub><em>x</em> = ${frac('log<sub><em>b</em></sub><em>x</em>', 'log<sub><em>b</em></sub><em>a</em>')}<br/>• Trapezium rule: &nbsp; ∫<sub><em>a</em></sub><sup><em>b</em></sup> <em>y</em> d<em>x</em> ≈ ½<em>h</em>{(<em>y</em><sub>0</sub> + <em>y<sub>n</sub></em>) + 2(<em>y</em><sub>1</sub> + … + <em>y</em><sub><em>n</em>−1</sub>)}, &nbsp; <em>h</em> = ${frac('<em>b</em> − <em>a</em>', '<em>n</em>')}`
         },
         {
-          subjects: ['MATHS'], units: ['P3', 'P4'],
-          paperTag: 'MF19 • Pure Maths (P3–P4)',
-          name: 'Differentiation & Integration (MF19)',
-          kw: 'quotient chain product parts parametric volume revolution',
-          html: `• Product rule: &nbsp; (<em>uv</em>)′ = <em>u</em>′<em>v</em> + <em>uv</em>′ &nbsp;|&nbsp; Quotient rule: &nbsp; (<em>u</em>/<em>v</em>)′ = ${frac('<em>vu</em>′ − <em>uv</em>′', '<em>v</em>²')}<br/>• Parametric gradient: &nbsp; ${frac('d<em>y</em>', 'd<em>x</em>')} = ${frac('d<em>y</em>/d<em>t</em>', 'd<em>x</em>/d<em>t</em>')}<br/>• By parts: &nbsp; ∫<em>u</em> ${frac('d<em>v</em>', 'd<em>x</em>')} d<em>x</em> = <em>uv</em> − ∫<em>v</em> ${frac('d<em>u</em>', 'd<em>x</em>')} d<em>x</em><br/>• Volume of revolution about <em>x</em>-axis: &nbsp; <em>V</em> = π∫<sub><em>a</em></sub><sup><em>b</em></sup> <em>y</em>² d<em>x</em>`
-        },
-        // Mechanics M1 - M3
-        {
-          subjects: ['MATHS'], units: ['M1', 'M2', 'M3'],
-          paperTag: 'MF19 • Mechanics (M1–M3)',
-          name: 'Kinematics, Friction, Impulse & Work-Energy',
-          kw: 'suvat friction momentum impulse power restitution',
-          html: `• SUVAT: &nbsp; <em>v</em> = <em>u</em> + <em>at</em>, &nbsp; <em>s</em> = <em>ut</em> + ½<em>at</em>², &nbsp; <em>v</em>² = <em>u</em>² + 2<em>as</em><br/>• Friction: &nbsp; <em>F</em> ≤ <em>μR</em> (limiting equilibrium: <em>F</em> = <em>μR</em>)<br/>• Impulse &amp; Momentum: &nbsp; <strong>I</strong> = <em>m</em><strong>v</strong> − <em>m</em><strong>u</strong> &nbsp;|&nbsp; Power: &nbsp; <em>P</em> = <em>Fv</em><br/>• Newton’s Law of Restitution (M2): &nbsp; <em>v</em><sub>2</sub> − <em>v</em><sub>1</sub> = <em>e</em>(<em>u</em><sub>1</sub> − <em>u</em><sub>2</sub>)`
+          subjects: ['MATHS'], units: ['P3'],
+          paperTag: 'WMA13 • IAL Formulae Booklet (P3)',
+          name: 'Exponentials, Trigonometric Identities & Differentiation',
+          kw: 'compound angle factor formulae differentiation tan sec cot cosec quotient',
+          html: `• e<sup><em>x</em> ln <em>a</em></sup> = <em>a</em><sup><em>x</em></sup><br/>• sin(<em>A</em> ± <em>B</em>) = sin <em>A</em> cos <em>B</em> ± cos <em>A</em> sin <em>B</em> &nbsp;|&nbsp; cos(<em>A</em> ± <em>B</em>) = cos <em>A</em> cos <em>B</em> ∓ sin <em>A</em> sin <em>B</em><br/>• tan(<em>A</em> ± <em>B</em>) = ${frac('tan <em>A</em> ± tan <em>B</em>', '1 ∓ tan <em>A</em> tan <em>B</em>')}<br/>• sin <em>A</em> + sin <em>B</em> = 2 sin ${frac('<em>A</em> + <em>B</em>', '2')} cos ${frac('<em>A</em> − <em>B</em>', '2')} &nbsp;|&nbsp; cos <em>A</em> + cos <em>B</em> = 2 cos ${frac('<em>A</em> + <em>B</em>', '2')} cos ${frac('<em>A</em> − <em>B</em>', '2')}<br/>• d/d<em>x</em>: &nbsp; tan <em>kx</em> → <em>k</em> sec² <em>kx</em>, &nbsp; sec <em>x</em> → sec <em>x</em> tan <em>x</em>, &nbsp; cot <em>x</em> → −cosec² <em>x</em>, &nbsp; cosec <em>x</em> → −cosec <em>x</em> cot <em>x</em><br/>• Quotient: &nbsp; ${frac('f(<em>x</em>)', 'g(<em>x</em>)')} → ${frac('f′(<em>x</em>)g(<em>x</em>) − f(<em>x</em>)g′(<em>x</em>)', '(g(<em>x</em>))²')}`
         },
         {
-          subjects: ['MATHS'], units: ['M3'],
-          paperTag: 'MF19 • Mechanics 3 (WME03)',
-          name: 'Elastic Strings, Circular Motion & SHM',
-          kw: 'hooke elastic modulus shm simple harmonic circular angular',
-          html: `• Hooke’s Law: &nbsp; <em>T</em> = ${frac('<em>λx</em>', '<em>l</em>')}, &nbsp; EPE = ${frac('<em>λx</em>²', '2<em>l</em>')}<br/>• Circular motion: &nbsp; <em>v</em> = <em>rω</em>, &nbsp; <em>a</em> = ${frac('<em>v</em>²', '<em>r</em>')} = <em>rω</em>²<br/>• SHM: &nbsp; <em>ẍ</em> = −<em>ω</em>²<em>x</em>, &nbsp; <em>T</em> = ${frac('2π', '<em>ω</em>')}, &nbsp; <em>v</em>² = <em>ω</em>²(<em>a</em>² − <em>x</em>²)`
-        },
-        // Statistics S1 - S3
-        {
-          subjects: ['MATHS'], units: ['S1', 'S2', 'S3'],
-          paperTag: 'MF19 • Statistics (S1–S3)',
-          name: 'Probability, Expectation, Variance & Regression',
-          kw: 'probability conditional variance expectation regression sxy sxx',
-          html: `• P(<em>A</em> ∪ <em>B</em>) = P(<em>A</em>) + P(<em>B</em>) − P(<em>A</em> ∩ <em>B</em>) &nbsp;|&nbsp; P(<em>A</em> | <em>B</em>) = ${frac('P(<em>A</em> ∩ <em>B</em>)', 'P(<em>B</em>)')}<br/>• Var(<em>X</em>) = E(<em>X</em>²) − [E(<em>X</em>)]² &nbsp;|&nbsp; Var(<em>aX</em> + <em>b</em>) = <em>a</em>²Var(<em>X</em>)<br/>• Regression <em>y</em> = <em>a</em> + <em>bx</em>: &nbsp; <em>b</em> = ${frac('<em>S<sub>xy</sub></em>', '<em>S<sub>xx</sub></em>')}, &nbsp; <em>a</em> = <em>ȳ</em> − <em>bx̄</em>`
+          subjects: ['MATHS'], units: ['P3'],
+          paperTag: 'WMA13 • Recall (not printed)',
+          name: 'Identities, Chain & Product Rule',
+          kw: 'double angle pythagorean identities chain product rule',
+          html: `• sin²<em>θ</em> + cos²<em>θ</em> = 1, &nbsp; 1 + tan²<em>θ</em> = sec²<em>θ</em>, &nbsp; 1 + cot²<em>θ</em> = cosec²<em>θ</em><br/>• sin 2<em>A</em> = 2 sin <em>A</em> cos <em>A</em> &nbsp;|&nbsp; cos 2<em>A</em> = cos²<em>A</em> − sin²<em>A</em> = 2cos²<em>A</em> − 1 = 1 − 2sin²<em>A</em><br/>• Product rule: (<em>uv</em>)′ = <em>u</em>′<em>v</em> + <em>uv</em>′ &nbsp;|&nbsp; Chain rule: ${frac('d<em>y</em>', 'd<em>x</em>')} = ${frac('d<em>y</em>', 'd<em>u</em>')} × ${frac('d<em>u</em>', 'd<em>x</em>')}`
         },
         {
-          subjects: ['MATHS'], units: ['S2', 'S3'],
-          paperTag: 'MF19 • Statistics (S2–S3)',
-          name: 'Binomial, Poisson, Continuous & Confidence Intervals',
-          kw: 'binomial poisson uniform normal confidence interval chi squared',
-          html: `• Binomial B(<em>n</em>, <em>p</em>): &nbsp; P(<em>X</em> = <em>r</em>) = <sup><em>n</em></sup>C<sub><em>r</em></sub> <em>p</em><sup><em>r</em></sup>(1 − <em>p</em>)<sup><em>n</em>−<em>r</em></sup>, &nbsp; μ = <em>np</em>, &nbsp; σ² = <em>np</em>(1 − <em>p</em>)<br/>• Poisson Po(<em>λ</em>): &nbsp; P(<em>X</em> = <em>x</em>) = ${frac('e<sup>−<em>λ</em></sup><em>λ</em><sup><em>x</em></sup>', '<em>x</em>!')}, &nbsp; μ = <em>λ</em>, &nbsp; σ² = <em>λ</em><br/>• 95% CI for μ (S3): &nbsp; <em>x̄</em> ± 1.96(${frac('<em>σ</em>', '√<em>n</em>')}) &nbsp;|&nbsp; χ² df: &nbsp; <em>ν</em> = (<em>r</em> − 1)(<em>c</em> − 1)`
+          subjects: ['MATHS'], units: ['P4'],
+          paperTag: 'WMA14 • IAL Formulae Booklet (P4)',
+          name: 'Binomial Series & Integration',
+          kw: 'binomial series rational index integration by parts sec tan cot',
+          html: `• (1 + <em>x</em>)<sup><em>n</em></sup> = 1 + <em>nx</em> + ${frac('<em>n</em>(<em>n</em> − 1)', '1 × 2')}<em>x</em>² + … + ${frac('<em>n</em>(<em>n</em> − 1)…(<em>n</em> − <em>r</em> + 1)', '1 × 2 × … × <em>r</em>')}<em>x</em><sup><em>r</em></sup> + … &nbsp; (|<em>x</em>| &lt; 1, <em>n</em> ∈ ℝ)<br/>• ∫ sec² <em>kx</em> d<em>x</em> = ${frac('1', '<em>k</em>')} tan <em>kx</em> &nbsp;|&nbsp; ∫ tan <em>x</em> d<em>x</em> = ln|sec <em>x</em>| &nbsp;|&nbsp; ∫ cot <em>x</em> d<em>x</em> = ln|sin <em>x</em>|<br/>• By parts: &nbsp; ∫<em>u</em> ${frac('d<em>v</em>', 'd<em>x</em>')} d<em>x</em> = <em>uv</em> − ∫<em>v</em> ${frac('d<em>u</em>', 'd<em>x</em>')} d<em>x</em>`
         },
-        // Decision Maths D1
+        {
+          subjects: ['MATHS'], units: ['P4'],
+          paperTag: 'WMA14 • Recall (not printed)',
+          name: 'Parametrics, Volumes & Vectors',
+          kw: 'parametric volume revolution vectors scalar product',
+          html: `• Parametric: &nbsp; ${frac('d<em>y</em>', 'd<em>x</em>')} = ${frac('d<em>y</em>/d<em>t</em>', 'd<em>x</em>/d<em>t</em>')}<br/>• Volume about <em>x</em>-axis: &nbsp; <em>V</em> = π∫<sub><em>a</em></sub><sup><em>b</em></sup> <em>y</em>² d<em>x</em><br/>• Scalar product: &nbsp; <strong>a</strong>·<strong>b</strong> = |<strong>a</strong>||<strong>b</strong>| cos <em>θ</em> &nbsp;|&nbsp; Line: <strong>r</strong> = <strong>a</strong> + <em>λ</em><strong>b</strong>`
+        },
+        {
+          subjects: ['MATHS'], units: ['M1'],
+          paperTag: 'WME01 • Recall (no M1 formulae printed)',
+          name: 'Kinematics, Forces, Friction & Momentum',
+          kw: 'suvat friction momentum impulse moments newton',
+          html: `• The IAL booklet gives no additional formulae for M1.<br/>• SUVAT: &nbsp; <em>v</em> = <em>u</em> + <em>at</em>, &nbsp; <em>s</em> = ½(<em>u</em> + <em>v</em>)<em>t</em>, &nbsp; <em>s</em> = <em>ut</em> + ½<em>at</em>², &nbsp; <em>s</em> = <em>vt</em> − ½<em>at</em>², &nbsp; <em>v</em>² = <em>u</em>² + 2<em>as</em><br/>• <em>F</em> = <em>ma</em>, &nbsp; <em>W</em> = <em>mg</em> &nbsp;|&nbsp; Friction: <em>F</em> ≤ <em>μR</em><br/>• Impulse <strong>I</strong> = <em>m</em><strong>v</strong> − <em>m</em><strong>u</strong> &nbsp;|&nbsp; Conservation: <em>m</em><sub>1</sub><em>u</em><sub>1</sub> + <em>m</em><sub>2</sub><em>u</em><sub>2</sub> = <em>m</em><sub>1</sub><em>v</em><sub>1</sub> + <em>m</em><sub>2</sub><em>v</em><sub>2</sub><br/>• Moment = force × perpendicular distance`
+        },
+        {
+          subjects: ['MATHS'], units: ['S1'],
+          paperTag: 'WST01 • IAL Formulae Booklet (S1)',
+          name: 'Probability, Discrete Distributions, Correlation & Regression',
+          kw: 'probability conditional expectation variance sxx sxy pmcc regression normal',
+          html: `• P(<em>A</em> ∪ <em>B</em>) = P(<em>A</em>) + P(<em>B</em>) − P(<em>A</em> ∩ <em>B</em>) &nbsp;|&nbsp; P(<em>A</em> ∩ <em>B</em>) = P(<em>A</em>)P(<em>B</em> | <em>A</em>)<br/>• E(<em>X</em>) = ∑<em>x</em>P(<em>X</em> = <em>x</em>) &nbsp;|&nbsp; Var(<em>X</em>) = E(<em>X</em>²) − [E(<em>X</em>)]²<br/>• <em>S<sub>xx</sub></em> = ∑<em>x</em>² − ${frac('(∑<em>x</em>)²', '<em>n</em>')}, &nbsp; <em>S<sub>xy</sub></em> = ∑<em>xy</em> − ${frac('(∑<em>x</em>)(∑<em>y</em>)', '<em>n</em>')}<br/>• PMCC: &nbsp; <em>r</em> = ${frac('<em>S<sub>xy</sub></em>', '√(<em>S<sub>xx</sub>S<sub>yy</sub></em>)')} &nbsp;|&nbsp; Regression <em>y</em> = <em>a</em> + <em>bx</em>: &nbsp; <em>b</em> = ${frac('<em>S<sub>xy</sub></em>', '<em>S<sub>xx</sub></em>')}, &nbsp; <em>a</em> = <em>ȳ</em> − <em>bx̄</em><br/>• Normal distribution tables are printed; recall <em>Z</em> = ${frac('<em>X</em> − <em>μ</em>', '<em>σ</em>')}`
+        },
         {
           subjects: ['MATHS'], units: ['D1'],
-          paperTag: 'WDM11/01 • Decision Maths 1',
-          name: 'D1 Algorithms & Linear Programming Rules',
-          kw: 'prims kruskal dijkstra bin packing first fit decreasing linear programming',
-          html: `• <strong>Prim’s Algorithm:</strong> Start at chosen vertex; repeatedly add the lowest-weight arc connecting a tree vertex to a non-tree vertex (avoid cycles).<br/>• <strong>First-Fit Decreasing:</strong> Sort items in descending order first, then place each item into the first bin with sufficient remaining capacity.<br/>• <strong>Linear Programming:</strong> Optimal vertex lies at an extreme point of the feasible region.`
+          paperTag: 'WDM11 • Recall (no D1 formulae printed)',
+          name: 'D1 Algorithms & Linear Programming',
+          kw: 'prims kruskal dijkstra bin packing first fit decreasing linear programming critical path',
+          html: `• <strong>Prim:</strong> start at any vertex; repeatedly add the least-weight arc joining a vertex in the tree to one not yet in the tree.<br/>• <strong>Kruskal:</strong> add arcs in ascending order of weight, rejecting any that form a cycle.<br/>• <strong>First-fit decreasing:</strong> sort items into descending order, then place each in the first bin with room.<br/>• <strong>Linear programming:</strong> the optimal value lies at a vertex of the feasible region (objective line or vertex testing).`
         },
-        // Further Mathematics FP1 - FP3
+
+        // ===== Further Mathematics =====
         {
-          subjects: ['FURTHER_MATHS'], units: ['FP1', 'FP2', 'FP3'],
-          paperTag: 'MF19 • Further Pure (FP1–FP3)',
-          name: 'Complex Numbers, Series Summations & Roots',
-          kw: 'complex modulus summation roots quadratic cubic de moivre',
-          html: `• ∑<sub><em>r</em>=1</sub><sup><em>n</em></sup> <em>r</em> = ½<em>n</em>(<em>n</em> + 1) &nbsp;|&nbsp; ∑<sub><em>r</em>=1</sub><sup><em>n</em></sup> <em>r</em>² = ${frac('1', '6')}<em>n</em>(<em>n</em> + 1)(2<em>n</em> + 1) &nbsp;|&nbsp; ∑<sub><em>r</em>=1</sub><sup><em>n</em></sup> <em>r</em>³ = ¼<em>n</em>²(<em>n</em> + 1)²<br/>• Roots of <em>ax</em>² + <em>bx</em> + <em>c</em> = 0: &nbsp; <em>α</em> + <em>β</em> = −<em>b</em>/<em>a</em>, &nbsp; <em>αβ</em> = <em>c</em>/<em>a</em><br/>• De Moivre’s Theorem (FP2): &nbsp; (cos <em>θ</em> + i sin <em>θ</em>)<sup><em>n</em></sup> = cos <em>nθ</em> + i sin <em>nθ</em><br/>• Polar Area (FP2): &nbsp; <em>A</em> = ½∫<sub><em>α</em></sub><sup><em>β</em></sup> <em>r</em>² d<em>θ</em>`
+          subjects: ['FURTHER_MATHS'], units: ['FP1'],
+          paperTag: 'WFM01 • IAL Formulae Booklet (FP1)',
+          name: 'Summations, Numerical Methods, Conics & Matrices',
+          kw: 'summation newton raphson parabola rectangular hyperbola rotation matrix',
+          html: `• ∑<sub><em>r</em>=1</sub><sup><em>n</em></sup> <em>r</em>² = ${frac('1', '6')}<em>n</em>(<em>n</em> + 1)(2<em>n</em> + 1) &nbsp;|&nbsp; ∑<sub><em>r</em>=1</sub><sup><em>n</em></sup> <em>r</em>³ = ¼<em>n</em>²(<em>n</em> + 1)²<br/>• Newton–Raphson: &nbsp; <em>x</em><sub><em>n</em>+1</sub> = <em>x<sub>n</sub></em> − ${frac('f(<em>x<sub>n</sub></em>)', 'f′(<em>x<sub>n</sub></em>)')}<br/>• Parabola <em>y</em>² = 4<em>ax</em>: &nbsp; (<em>at</em>², 2<em>at</em>), focus (<em>a</em>, 0), directrix <em>x</em> = −<em>a</em><br/>• Rectangular hyperbola <em>xy</em> = <em>c</em>²: &nbsp; (<em>ct</em>, ${frac('<em>c</em>', '<em>t</em>')})<br/>• Anticlockwise rotation through <em>θ</em>: &nbsp; <span class="vec-col"><span>cos <em>θ</em> &nbsp; −sin <em>θ</em></span><span>sin <em>θ</em> &nbsp;&nbsp; cos <em>θ</em></span></span>`
+        },
+        {
+          subjects: ['FURTHER_MATHS'], units: ['FP1'],
+          paperTag: 'WFM01 • Recall (not printed)',
+          name: 'Roots of Quadratics & Complex Numbers',
+          kw: 'roots alpha beta complex modulus argument',
+          html: `• <em>ax</em>² + <em>bx</em> + <em>c</em> = 0: &nbsp; <em>α</em> + <em>β</em> = −${frac('<em>b</em>', '<em>a</em>')}, &nbsp; <em>αβ</em> = ${frac('<em>c</em>', '<em>a</em>')}<br/>• |<em>z</em>| = √(<em>x</em>² + <em>y</em>²), &nbsp; arg <em>z</em> = <em>θ</em> where tan <em>θ</em> = <em>y</em>/<em>x</em> (correct quadrant)`
+        },
+        {
+          subjects: ['FURTHER_MATHS'], units: ['FP2'],
+          paperTag: 'WFM02 • IAL Formulae Booklet (FP2)',
+          name: 'Complex Numbers, Maclaurin & Taylor Series, Polar Area',
+          kw: 'euler de moivre roots of unity maclaurin taylor polar area',
+          html: `• e<sup>i<em>θ</em></sup> = cos <em>θ</em> + i sin <em>θ</em> &nbsp;|&nbsp; {<em>r</em>(cos <em>θ</em> + i sin <em>θ</em>)}<sup><em>n</em></sup> = <em>r</em><sup><em>n</em></sup>(cos <em>nθ</em> + i sin <em>nθ</em>)<br/>• Roots of <em>z</em><sup><em>n</em></sup> = 1: &nbsp; <em>z</em> = e<sup>2π<em>k</em>i/<em>n</em></sup>, &nbsp; <em>k</em> = 0, 1, …, <em>n</em> − 1<br/>• Maclaurin: &nbsp; f(<em>x</em>) = f(0) + <em>x</em>f′(0) + ${frac('<em>x</em>²', '2!')}f″(0) + … + ${frac('<em>x</em><sup><em>r</em></sup>', '<em>r</em>!')}f<sup>(<em>r</em>)</sup>(0) + …<br/>• Taylor: &nbsp; f(<em>x</em>) = f(<em>a</em>) + (<em>x</em> − <em>a</em>)f′(<em>a</em>) + ${frac('(<em>x</em> − <em>a</em>)²', '2!')}f″(<em>a</em>) + …<br/>• Series for e<sup><em>x</em></sup>, ln(1 + <em>x</em>), sin <em>x</em>, cos <em>x</em> and arctan <em>x</em> are printed<br/>• Polar area: &nbsp; <em>A</em> = ½∫<sub><em>α</em></sub><sup><em>β</em></sup> <em>r</em>² d<em>θ</em>`
         },
         {
           subjects: ['FURTHER_MATHS'], units: ['FP3'],
-          paperTag: 'MF19 • Further Pure 3 (WFM03)',
-          name: 'Hyperbolic Functions, Conics & Eigenvalues',
-          kw: 'cosh sinh tanh ellipse eccentricity eigenvalue matrix',
-          html: `• cosh <em>x</em> = ½(e<sup><em>x</em></sup> + e<sup>−<em>x</em></sup>), &nbsp; sinh <em>x</em> = ½(e<sup><em>x</em></sup> − e<sup>−<em>x</em></sup>), &nbsp; cosh²<em>x</em> − sinh²<em>x</em> = 1<br/>• Ellipse ${frac('<em>x</em>²', '<em>a</em>²')} + ${frac('<em>y</em>²', '<em>b</em>²')} = 1: &nbsp; <em>b</em>² = <em>a</em>²(1 − <em>e</em>²)<br/>• Characteristic equation: &nbsp; det(<strong>M</strong> − <em>λ</em><strong>I</strong>) = 0`
+          paperTag: 'WFM03 • IAL Formulae Booklet (FP3)',
+          name: 'Hyperbolics, Conics, Arc Length & Vectors',
+          kw: 'cosh sinh arsinh arcosh artanh ellipse hyperbola eccentricity arc length surface area vector product plane',
+          html: `• cosh²<em>x</em> − sinh²<em>x</em> = 1, &nbsp; sinh 2<em>x</em> = 2 sinh <em>x</em> cosh <em>x</em>, &nbsp; cosh 2<em>x</em> = cosh²<em>x</em> + sinh²<em>x</em><br/>• arsinh <em>x</em> = ln{<em>x</em> + √(<em>x</em>² + 1)}, &nbsp; arcosh <em>x</em> = ln{<em>x</em> + √(<em>x</em>² − 1)} (<em>x</em> ≥ 1), &nbsp; artanh <em>x</em> = ½ ln ${frac('1 + <em>x</em>', '1 − <em>x</em>')}<br/>• Ellipse ${frac('<em>x</em>²', '<em>a</em>²')} + ${frac('<em>y</em>²', '<em>b</em>²')} = 1: &nbsp; <em>b</em>² = <em>a</em>²(1 − <em>e</em>²), foci (±<em>ae</em>, 0), directrices <em>x</em> = ±<em>a</em>/<em>e</em><br/>• Hyperbola ${frac('<em>x</em>²', '<em>a</em>²')} − ${frac('<em>y</em>²', '<em>b</em>²')} = 1: &nbsp; <em>b</em>² = <em>a</em>²(<em>e</em>² − 1)<br/>• Arc length: &nbsp; <em>s</em> = ∫√(1 + (d<em>y</em>/d<em>x</em>)²) d<em>x</em> &nbsp;|&nbsp; Surface area: &nbsp; <em>S</em> = 2π∫<em>y</em> d<em>s</em><br/>• Vector product: &nbsp; |<strong>a</strong> × <strong>b</strong>| = |<strong>a</strong>||<strong>b</strong>| sin <em>θ</em> &nbsp;|&nbsp; Plane: &nbsp; <strong>r</strong>·<strong>n</strong> = <em>p</em>`
         },
-        // Physics WPH11 - WPH16
+        {
+          subjects: ['FURTHER_MATHS'], units: ['FP3'],
+          paperTag: 'WFM03 • Recall (not printed)',
+          name: 'Eigenvalues & Hyperbolic Definitions',
+          kw: 'eigenvalue eigenvector characteristic equation cosh sinh definitions',
+          html: `• Characteristic equation: &nbsp; det(<strong>M</strong> − <em>λ</em><strong>I</strong>) = 0; eigenvector <strong>x</strong> satisfies <strong>Mx</strong> = <em>λ</em><strong>x</strong><br/>• cosh <em>x</em> = ½(e<sup><em>x</em></sup> + e<sup>−<em>x</em></sup>), &nbsp; sinh <em>x</em> = ½(e<sup><em>x</em></sup> − e<sup>−<em>x</em></sup>)`
+        },
+
+        // ===== Physics (Pearson IAL Physics list of data, formulae and relationships) =====
         {
           subjects: ['PHYSICS'], units: ['U1', 'U2', 'U3', 'U4', 'U5', 'U6'],
-          paperTag: 'Pearson IAL Physics Data Sheet',
-          name: 'Fundamental Physical Constants',
-          kw: 'constants g planck electron speed of light stefan boltzmann',
-          html: `• <em>g</em> = 9.81 m s⁻² &nbsp;|&nbsp; <em>c</em> = 3.00 × 10⁸ m s⁻¹<br/>• <em>h</em> = 6.63 × 10⁻³⁴ J s &nbsp;|&nbsp; <em>e</em> = 1.60 × 10⁻¹⁹ C<br/>• <em>m<sub>e</sub></em> = 9.11 × 10⁻³¹ kg &nbsp;|&nbsp; <em>σ</em> = 5.67 × 10⁻⁸ W m⁻² K⁻⁴`
+          paperTag: 'WPH11–WPH16 • Data List',
+          name: 'Physical Constants',
+          kw: 'constants g G planck electron charge mass speed of light boltzmann permittivity stefan',
+          html: `• <em>g</em> = 9.81 m s⁻² (N kg⁻¹) &nbsp;|&nbsp; <em>G</em> = 6.67 × 10⁻¹¹ N m² kg⁻² &nbsp;|&nbsp; <em>c</em> = 3.00 × 10⁸ m s⁻¹<br/>• <em>e</em> = −1.60 × 10⁻¹⁹ C (electron) &nbsp;|&nbsp; <em>m</em><sub>e</sub> = 9.11 × 10⁻³¹ kg &nbsp;|&nbsp; <em>m</em><sub>p</sub> = 1.67 × 10⁻²⁷ kg &nbsp;|&nbsp; 1 eV = 1.60 × 10⁻¹⁹ J<br/>• <em>h</em> = 6.63 × 10⁻³⁴ J s &nbsp;|&nbsp; <em>k</em> = 1.38 × 10⁻²³ J K⁻¹ &nbsp;|&nbsp; <em>ε</em><sub>0</sub> = 8.85 × 10⁻¹² F m⁻¹ &nbsp;|&nbsp; <em>σ</em> = 5.67 × 10⁻⁸ W m⁻² K⁻⁴`
         },
         {
-          subjects: ['PHYSICS'], units: ['U1', 'U2', 'U3'],
-          paperTag: 'WPH11–WPH13 • AS Physics Formulae',
-          name: 'Mechanics, Materials, Electricity & Waves',
-          kw: 'young modulus stress strain resistance power photoelectric diffraction',
-          html: `• Stress <em>σ</em> = <em>F</em>/<em>A</em>, &nbsp; Strain <em>ε</em> = Δ<em>l</em>/<em>l</em>, &nbsp; Young modulus <em>E</em> = ${frac('<em>Fl</em>', '<em>A</em>Δ<em>l</em>')}<br/>• Electricity: &nbsp; <em>V</em> = <em>IR</em>, &nbsp; <em>P</em> = <em>IV</em> = <em>I</em>²<em>R</em>, &nbsp; <em>ε</em> = <em>V</em> + <em>Ir</em><br/>• Waves &amp; Photons: &nbsp; <em>v</em> = <em>fλ</em>, &nbsp; <em>nλ</em> = <em>d</em> sin <em>θ</em>, &nbsp; <em>hf</em> = <em>φ</em> + ½<em>mv</em><sub>max</sub>²`
+          subjects: ['PHYSICS'], units: ['U1', 'U3'],
+          paperTag: 'WPH11 • Mechanics and Materials',
+          name: 'Kinematics, Forces, Energy & Materials',
+          kw: 'suvat momentum moment work kinetic gravitational power efficiency density stokes hooke young modulus',
+          html: `• <em>s</em> = ${frac('(<em>u</em> + <em>v</em>)<em>t</em>', '2')}, &nbsp; <em>v</em> = <em>u</em> + <em>at</em>, &nbsp; <em>s</em> = <em>ut</em> + ½<em>at</em>², &nbsp; <em>v</em>² = <em>u</em>² + 2<em>as</em><br/>• ∑<em>F</em> = <em>ma</em>, &nbsp; <em>g</em> = <em>F</em>/<em>m</em>, &nbsp; <em>W</em> = <em>mg</em> &nbsp;|&nbsp; <em>p</em> = <em>mv</em> &nbsp;|&nbsp; Moment = <em>Fx</em><br/>• Δ<em>W</em> = <em>F</em>Δ<em>s</em>, &nbsp; <em>E</em><sub>k</sub> = ½<em>mv</em>², &nbsp; Δ<em>E</em><sub>grav</sub> = <em>mg</em>Δ<em>h</em> &nbsp;|&nbsp; <em>P</em> = <em>E</em>/<em>t</em> = <em>W</em>/<em>t</em><br/>• Efficiency = ${frac('useful energy (power) output', 'total energy (power) input')}<br/>• <em>ρ</em> = <em>m</em>/<em>V</em> &nbsp;|&nbsp; Stokes: <em>F</em> = 6π<em>ηrv</em> &nbsp;|&nbsp; Hooke: Δ<em>F</em> = <em>k</em>Δ<em>x</em> &nbsp;|&nbsp; Δ<em>E</em><sub>el</sub> = ½<em>F</em>Δ<em>x</em><br/>• <em>σ</em> = <em>F</em>/<em>A</em>, &nbsp; <em>ε</em> = Δ<em>x</em>/<em>x</em>, &nbsp; <em>E</em> = <em>σ</em>/<em>ε</em>`
         },
         {
-          subjects: ['PHYSICS'], units: ['U4', 'U5', 'U6'],
-          paperTag: 'WPH14–WPH16 • A2 Physics Formulae',
-          name: 'Fields, Capacitors, Radioactivity & Astrophysics',
-          kw: 'magnetic radius capacitor time constant half life luminosity redshift',
-          html: `• Circular &amp; Magnetic: &nbsp; <em>a</em> = <em>v</em>²/<em>r</em>, &nbsp; <em>r</em> = ${frac('<em>p</em>', '<em>BQ</em>')}<br/>• Capacitors: &nbsp; <em>Q</em> = <em>CV</em>, &nbsp; <em>τ</em> = <em>RC</em>, &nbsp; <em>Q</em> = <em>Q</em><sub>0</sub>e<sup>−<em>t</em>/<em>RC</em></sup><br/>• Decay &amp; Cosmos: &nbsp; <em>A</em> = <em>λN</em>, &nbsp; <em>t</em><sub>½</sub> = ${frac('ln 2', '<em>λ</em>')}, &nbsp; <em>L</em> = 4π<em>r</em>²<em>σT</em>⁴, &nbsp; ${frac('Δ<em>λ</em>', '<em>λ</em>')} ≈ ${frac('<em>v</em>', '<em>c</em>')}`
+          subjects: ['PHYSICS'], units: ['U2', 'U3'],
+          paperTag: 'WPH12 • Waves and Electricity',
+          name: 'Waves, Electric Circuits & Particle Nature of Light',
+          kw: 'wave speed tension intensity refraction critical angle grating current resistivity drift photon photoelectric de broglie',
+          html: `• <em>v</em> = <em>fλ</em>, &nbsp; <em>v</em> = √(<em>T</em>/<em>μ</em>) &nbsp;|&nbsp; Intensity <em>I</em> = <em>P</em>/<em>A</em><br/>• <em>n</em><sub>1</sub> sin <em>θ</em><sub>1</sub> = <em>n</em><sub>2</sub> sin <em>θ</em><sub>2</sub>, &nbsp; <em>n</em> = <em>c</em>/<em>v</em>, &nbsp; sin <em>C</em> = 1/<em>n</em> &nbsp;|&nbsp; Grating: <em>nλ</em> = <em>d</em> sin <em>θ</em><br/>• <em>I</em> = Δ<em>Q</em>/Δ<em>t</em>, &nbsp; <em>V</em> = <em>W</em>/<em>Q</em>, &nbsp; <em>R</em> = <em>V</em>/<em>I</em>, &nbsp; <em>P</em> = <em>VI</em> = <em>I</em>²<em>R</em> = <em>V</em>²/<em>R</em>, &nbsp; <em>W</em> = <em>VIt</em><br/>• <em>R</em> = <em>ρl</em>/<em>A</em>, &nbsp; <em>I</em> = <em>nqvA</em> &nbsp;|&nbsp; Series <em>R</em> = <em>R</em><sub>1</sub> + <em>R</em><sub>2</sub>, &nbsp; parallel 1/<em>R</em> = 1/<em>R</em><sub>1</sub> + 1/<em>R</em><sub>2</sub> &nbsp;|&nbsp; <em>ε</em> = <em>I</em>(<em>R</em> + <em>r</em>)<br/>• <em>E</em> = <em>hf</em>, &nbsp; <em>hf</em> = <em>φ</em> + ½<em>mv</em><sub>max</sub>² &nbsp;|&nbsp; <em>λ</em> = <em>h</em>/<em>p</em>`
         },
-        // Chemistry WCH11 - WCH16
+        {
+          subjects: ['PHYSICS'], units: ['U4', 'U6'],
+          paperTag: 'WPH14 • Further Mechanics, Fields and Particles',
+          name: 'Momentum, Circular Motion, Fields, Capacitors & Particles',
+          kw: 'impulse angular velocity centripetal coulomb electric field potential capacitor time constant magnetic flux induction mass energy',
+          html: `• <em>F</em> = Δ<em>p</em>/Δ<em>t</em>, &nbsp; <em>E</em><sub>k</sub> = <em>p</em>²/2<em>m</em><br/>• <em>v</em> = <em>ωr</em>, &nbsp; <em>T</em> = 2π/<em>ω</em>, &nbsp; <em>a</em> = <em>v</em>²/<em>r</em>, &nbsp; <em>F</em> = <em>mv</em>²/<em>r</em> = <em>mrω</em>²<br/>• <em>F</em> = ${frac('<em>Q</em><sub>1</sub><em>Q</em><sub>2</sub>', '4π<em>ε</em><sub>0</sub><em>r</em>²')}, &nbsp; <em>E</em> = ${frac('<em>Q</em>', '4π<em>ε</em><sub>0</sub><em>r</em>²')}, &nbsp; <em>E</em> = <em>F</em>/<em>Q</em>, &nbsp; <em>E</em> = <em>V</em>/<em>d</em>, &nbsp; <em>V</em> = ${frac('<em>Q</em>', '4π<em>ε</em><sub>0</sub><em>r</em>')}<br/>• <em>C</em> = <em>Q</em>/<em>V</em>, &nbsp; <em>W</em> = ½<em>QV</em> &nbsp;|&nbsp; <em>Q</em> = <em>Q</em><sub>0</sub>e<sup>−<em>t</em>/<em>RC</em></sup>, &nbsp; ln <em>Q</em> = ln <em>Q</em><sub>0</sub> − <em>t</em>/<em>RC</em> (same form for <em>I</em> and <em>V</em>)<br/>• <em>F</em> = <em>BIl</em> sin <em>θ</em>, &nbsp; <em>F</em> = <em>Bqv</em> sin <em>θ</em>, &nbsp; <em>r</em> = <em>p</em>/<em>BQ</em> &nbsp;|&nbsp; <em>ε</em> = −d(<em>Nϕ</em>)/d<em>t</em><br/>• Δ<em>E</em> = <em>c</em>²Δ<em>m</em>`
+        },
+        {
+          subjects: ['PHYSICS'], units: ['U5', 'U6'],
+          paperTag: 'WPH15 • Thermodynamics, Radiation, Oscillations and Cosmology',
+          name: 'Thermal, Nuclear, SHM, Gravitation & Astrophysics',
+          kw: 'specific heat latent ideal gas kinetic theory decay half life shm pendulum spring gravitational stefan wien redshift hubble',
+          html: `• Δ<em>E</em> = <em>mc</em>Δ<em>θ</em>, &nbsp; Δ<em>E</em> = <em>L</em>Δ<em>m</em> &nbsp;|&nbsp; <em>pV</em> = <em>NkT</em>, &nbsp; ½<em>m</em>⟨<em>c</em>²⟩ = ${frac('3', '2')}<em>kT</em><br/>• <em>A</em> = <em>λN</em>, &nbsp; d<em>N</em>/d<em>t</em> = −<em>λN</em>, &nbsp; <em>λ</em> = ln 2 / <em>t</em><sub>½</sub>, &nbsp; <em>N</em> = <em>N</em><sub>0</sub>e<sup>−<em>λt</em></sup><br/>• SHM: <em>F</em> = −<em>kx</em>, &nbsp; <em>a</em> = −<em>ω</em>²<em>x</em>, &nbsp; <em>x</em> = <em>A</em> cos <em>ωt</em>, &nbsp; <em>v</em> = −<em>Aω</em> sin <em>ωt</em>, &nbsp; <em>T</em> = 1/<em>f</em> = 2π/<em>ω</em><br/>• <em>T</em> = 2π√(<em>m</em>/<em>k</em>), &nbsp; <em>T</em> = 2π√(<em>l</em>/<em>g</em>)<br/>• <em>F</em> = ${frac('<em>Gm</em><sub>1</sub><em>m</em><sub>2</sub>', '<em>r</em>²')}, &nbsp; <em>g</em> = <em>Gm</em>/<em>r</em>², &nbsp; <em>V</em><sub>grav</sub> = −<em>Gm</em>/<em>r</em><br/>• <em>L</em> = <em>σAT</em>⁴, &nbsp; <em>λ</em><sub>max</sub><em>T</em> = 2.898 × 10⁻³ m K, &nbsp; <em>I</em> = <em>L</em>/4π<em>d</em>² &nbsp;|&nbsp; <em>z</em> = Δ<em>λ</em>/<em>λ</em> ≈ <em>v</em>/<em>c</em>, &nbsp; <em>v</em> = <em>H</em><sub>0</sub><em>d</em>`
+        },
+        {
+          subjects: ['PHYSICS'], units: ['U3', 'U6'],
+          paperTag: 'WPH13 / WPH16 • Recall (practical skills)',
+          name: 'Uncertainties & Graphs',
+          kw: 'uncertainty half range percentage difference gradient logarithmic',
+          html: `• Uncertainty in mean ≈ ½ × range &nbsp;|&nbsp; % uncertainty = ${frac('uncertainty', 'value')} × 100%<br/>• Adding/subtracting: add absolute uncertainties &nbsp;|&nbsp; Multiplying/dividing: add % uncertainties &nbsp;|&nbsp; Power <em>n</em>: multiply % uncertainty by <em>n</em><br/>• % difference = ${frac('|experimental − accepted|', 'accepted')} × 100%<br/>• <em>y</em> = <em>kx</em><sup><em>n</em></sup> ⇒ plot lg <em>y</em> against lg <em>x</em> (gradient <em>n</em>) &nbsp;|&nbsp; <em>y</em> = <em>A</em>e<sup>−<em>kx</em></sup> ⇒ plot ln <em>y</em> against <em>x</em> (gradient −<em>k</em>)`
+        },
+
+        // ===== Chemistry (only a Periodic Table is printed; equations are recalled) =====
         {
           subjects: ['CHEMISTRY'], units: ['U1', 'U2', 'U3', 'U4', 'U5', 'U6'],
-          paperTag: 'Pearson IAL Chemistry Data Booklet',
-          name: 'Moles, Ideal Gas, Energetics & Uncertainty',
-          kw: 'ideal gas enthalpy q=mcat percentage yield uncertainty',
-          html: `• <em>n</em> = <em>m</em>/<em>M<sub>r</sub></em> &nbsp;|&nbsp; <em>n</em> = <em>cV</em> (<em>V</em> in dm³) &nbsp;|&nbsp; <em>pV</em> = <em>nRT</em> (<em>R</em> = 8.31 J K⁻¹ mol⁻¹)<br/>• Calorimetry: &nbsp; <em>q</em> = <em>mc</em>Δ<em>T</em> (<em>c</em><sub>water</sub> = 4.18 J g⁻¹ K⁻¹), &nbsp; Δ<em>H</em> = −<em>q</em>/<em>n</em><br/>• Bond enthalpy: &nbsp; Δ<em>H</em> = ∑Δ<em>H</em>(bonds broken) − ∑Δ<em>H</em>(bonds formed)`
+          paperTag: 'WCH11–WCH16 • Printed in exam',
+          name: 'What Pearson Provides',
+          kw: 'periodic table data constants',
+          html: `• A Periodic Table is printed in every IAL Chemistry paper.<br/>• Constants and data (e.g. <em>R</em>, <em>E</em><sup>⦵</sup> values, bond enthalpies) are given within questions when needed. The equations below must be recalled.`
         },
         {
-          subjects: ['CHEMISTRY'], units: ['U4', 'U5', 'U6'],
-          paperTag: 'WCH14–WCH16 • A2 Chemistry Data',
-          name: 'pH, Kinetics, Gibbs Free Energy & Electrode Potentials',
-          kw: 'ph ka gibbs entropy cell potential electrode',
-          html: `• pH = −log₁₀[H⁺] &nbsp;|&nbsp; Weak acid: &nbsp; <em>K<sub>a</sub></em> = ${frac('[H⁺]²', '[HA]')}<br/>• Entropy &amp; Gibbs: &nbsp; Δ<em>G</em><sup>⊖</sup> = Δ<em>H</em><sup>⊖</sup> − <em>T</em>Δ<em>S</em><sup>⊖</sup><sub>system</sub> (Δ<em>S</em> in kJ K⁻¹ mol⁻¹)<br/>• Cell EMF: &nbsp; <em>E</em><sup>⊖</sup><sub>cell</sub> = <em>E</em><sup>⊖</sup>(reduction) − <em>E</em><sup>⊖</sup>(oxidation)`
+          subjects: ['CHEMISTRY'], units: ['U1', 'U3'],
+          paperTag: 'WCH11 • Recall (not printed)',
+          name: 'Moles, Gases, Yield & Atom Economy',
+          kw: 'moles avogadro ideal gas concentration percentage yield atom economy relative atomic mass',
+          html: `• <em>n</em> = <em>m</em>/<em>M</em> &nbsp;|&nbsp; Particles = <em>n</em> × <em>L</em> (<em>L</em> = 6.02 × 10²³ mol⁻¹) &nbsp;|&nbsp; <em>n</em> = <em>c</em> × <em>V</em>(dm³)<br/>• <em>pV</em> = <em>nRT</em> (<em>p</em> in Pa, <em>V</em> in m³, <em>T</em> in K) &nbsp;|&nbsp; Molar gas volume = 24.0 dm³ mol⁻¹ at RTP<br/>• % yield = ${frac('actual yield', 'theoretical yield')} × 100% &nbsp;|&nbsp; Atom economy = ${frac('mass of desired product', 'total mass of products')} × 100%<br/>• <em>A</em><sub>r</sub> = ${frac('∑(isotope mass × abundance)', '∑abundance')}`
         },
-        // Biology WBI11 - WBI16
         {
-          subjects: ['BIOLOGY'], units: ['U1', 'U2', 'U3', 'U4', 'U5', 'U6'],
-          paperTag: 'Pearson IAL Biology Mathematical Skills',
-          name: 'Hardy-Weinberg, Magnification, Simpson & Statistics',
-          kw: 'hardy weinberg cardiac output magnification simpson mitotic npp rq spearman',
-          html: `• Hardy-Weinberg (U1): &nbsp; <em>p</em> + <em>q</em> = 1, &nbsp; <em>p</em>² + 2<em>pq</em> + <em>q</em>² = 1<br/>• Cardiac output (U1): &nbsp; CO = Heart Rate × Stroke Volume<br/>• Magnification (U2): &nbsp; <em>M</em> = Image size / Actual size<br/>• Simpson’s Index (U2): &nbsp; <em>D</em> = 1 − ${frac('∑<em>n</em>(<em>n</em> − 1)', '<em>N</em>(<em>N</em> − 1)')}<br/>• Mitotic Index (U3): &nbsp; (Cells in mitosis / Total cells) × 100%<br/>• Ecology &amp; Respiration (U4/U5): &nbsp; NPP = GPP − R &nbsp;|&nbsp; RQ = ${frac('CO₂ produced', 'O₂ consumed')}`
+          subjects: ['CHEMISTRY'], units: ['U2', 'U3'],
+          paperTag: 'WCH12 • Recall (not printed)',
+          name: 'Energetics, Titrations & Uncertainty',
+          kw: 'q=mcdt enthalpy hess bond enthalpy titration percentage uncertainty',
+          html: `• <em>Q</em> = <em>mc</em>Δ<em>T</em> (<em>c</em> of water = 4.18 J g⁻¹ K⁻¹), &nbsp; Δ<em>H</em> = −<em>Q</em>/<em>n</em><br/>• Hess’s law &nbsp;|&nbsp; Δ<em>H</em> = ∑(bonds broken) − ∑(bonds made)<br/>• Δ<sub>r</sub><em>H</em> = ∑Δ<sub>f</sub><em>H</em>(products) − ∑Δ<sub>f</sub><em>H</em>(reactants) &nbsp;|&nbsp; Δ<sub>r</sub><em>H</em> = ∑Δ<sub>c</sub><em>H</em>(reactants) − ∑Δ<sub>c</sub><em>H</em>(products)<br/>• % uncertainty = ${frac('uncertainty × number of readings', 'measured value')} × 100%`
         },
-        // Economics WEC11 - WEC14
         {
-          subjects: ['ECONOMICS'], units: ['U1', 'U2', 'U3', 'U4'],
-          paperTag: 'WEC11–WEC14 • Economics Formula Sheet',
-          name: 'Elasticities, Multiplier, Concentration & Terms of Trade',
-          kw: 'ped yed xed tax incidence multiplier concentration ratio terms of trade',
-          html: `• PED = ${frac('%Δ<em>Q<sub>d</sub></em>', '%Δ<em>P</em>')} &nbsp;|&nbsp; XED = ${frac('%Δ<em>Q<sub>A</sub></em>', '%Δ<em>P<sub>B</sub></em>')} &nbsp;|&nbsp; YED = ${frac('%Δ<em>Q<sub>d</sub></em>', '%Δ<em>Y</em>')}<br/>• Consumer Tax Incidence (U1): &nbsp; (<em>P</em><sub>2</sub> − <em>P</em><sub>1</sub>) × <em>Q</em><sub>2</sub><br/>• Keynesian Multiplier (U2): &nbsp; <em>k</em> = ${frac('1', '1 − MPC')} = ${frac('1', 'MPW')}<br/>• <em>n</em>-Firm Concentration Ratio (U3): &nbsp; ${frac('Sales of top <em>n</em> firms', 'Total market sales')} × 100%<br/>• Terms of Trade Index (U4): &nbsp; ${frac('Index of export prices', 'Index of import prices')} × 100`
+          subjects: ['CHEMISTRY'], units: ['U4', 'U6'],
+          paperTag: 'WCH14 • Recall (not printed)',
+          name: 'Kinetics, Entropy, Equilibria & Acid–Base',
+          kw: 'rate equation half life arrhenius entropy gibbs kc kp ph ka kw buffer',
+          html: `• Rate = <em>k</em>[A]<sup><em>m</em></sup>[B]<sup><em>n</em></sup> &nbsp;|&nbsp; first-order <em>t</em><sub>½</sub> is constant &nbsp;|&nbsp; ln <em>k</em> = −${frac('<em>E</em><sub>a</sub>', '<em>RT</em>')} + ln <em>A</em><br/>• Δ<em>S</em><sub>total</sub> = Δ<em>S</em><sub>system</sub> + Δ<em>S</em><sub>surroundings</sub>, &nbsp; Δ<em>S</em><sub>surroundings</sub> = −Δ<em>H</em>/<em>T</em><br/>• Δ<em>G</em> = Δ<em>H</em> − <em>T</em>Δ<em>S</em><sub>system</sub> (convert Δ<em>S</em> to kJ K⁻¹ mol⁻¹)<br/>• <em>K</em><sub>c</sub> = ${frac('[C]<sup><em>c</em></sup>[D]<sup><em>d</em></sup>', '[A]<sup><em>a</em></sup>[B]<sup><em>b</em></sup>')} &nbsp;|&nbsp; <em>K</em><sub>p</sub> uses partial pressures, <em>p</em><sub>A</sub> = <em>x</em><sub>A</sub> × <em>p</em><sub>total</sub><br/>• pH = −log[H⁺] &nbsp;|&nbsp; <em>K</em><sub>w</sub> = [H⁺][OH⁻] = 1.00 × 10⁻¹⁴ mol² dm⁻⁶ at 298 K<br/>• Weak acid: <em>K</em><sub>a</sub> = ${frac('[H⁺][A⁻]', '[HA]')} ≈ ${frac('[H⁺]²', '[HA]')}, &nbsp; p<em>K</em><sub>a</sub> = −log <em>K</em><sub>a</sub> &nbsp;|&nbsp; Buffer: [H⁺] = <em>K</em><sub>a</sub> × ${frac('[HA]', '[A⁻]')}`
         },
-        // Business WBS11 - WBS14
         {
-          subjects: ['BUSINESS'], units: ['U1', 'U2', 'U3', 'U4'],
-          paperTag: 'WBS11–WBS14 • Business Formulae',
-          name: 'Elasticity, Break-Even, ARR & Exchange Rates',
-          kw: 'ped break even contribution arr average rate of return exchange rate',
-          html: `• PED = ${frac('%Δ<em>Q<sub>d</sub></em>', '%Δ<em>P</em>')}<br/>• Contribution per unit = Selling price − Variable cost per unit<br/>• Break-Even Output = ${frac('Fixed Costs', 'Contribution per unit')}<br/>• Average Rate of Return (ARR) = ${frac('Average annual profit', 'Initial capital cost')} × 100%`
+          subjects: ['CHEMISTRY'], units: ['U5', 'U6'],
+          paperTag: 'WCH15 • Recall (not printed)',
+          name: 'Redox Equilibria & Transition Metals',
+          kw: 'electrode potential cell emf redox titration oxidation number manganate thiosulfate',
+          html: `• <em>E</em><sup>⦵</sup><sub>cell</sub> = <em>E</em><sup>⦵</sup>(positive electrode) − <em>E</em><sup>⦵</sup>(negative electrode); feasible if <em>E</em><sup>⦵</sup><sub>cell</sub> &gt; 0<br/>• MnO<sub>4</sub>⁻ + 8H⁺ + 5e⁻ → Mn²⁺ + 4H<sub>2</sub>O &nbsp;|&nbsp; Cr<sub>2</sub>O<sub>7</sub>²⁻ + 14H⁺ + 6e⁻ → 2Cr³⁺ + 7H<sub>2</sub>O<br/>• I<sub>2</sub> + 2S<sub>2</sub>O<sub>3</sub>²⁻ → 2I⁻ + S<sub>4</sub>O<sub>6</sub>²⁻<br/>• Sum of oxidation numbers = overall charge of the species`
         },
-        // Accounting WAC11 - WAC12
         {
-          subjects: ['ACCOUNTING'], units: ['U1', 'U2'],
-          paperTag: 'WAC11–WAC12 • Accounting Ratios & Variances',
-          name: 'Depreciation, Liquidity, Profitability & Standard Costing',
-          kw: 'gross profit straight line current ratio roce eps labour variance',
-          html: `• Straight-Line Depreciation = ${frac('Cost − Residual value', 'Useful life (years)')}<br/>• Current Ratio = ${frac('Current Assets', 'Current Liabilities')}<br/>• ROCE = ${frac('Operating Profit', 'Capital Employed')} × 100%<br/>• EPS = ${frac('Net Profit after Tax − Preference Dividends', 'Number of Issued Ordinary Shares')}<br/>• Labour Efficiency Variance = (Standard Hours − Actual Hours) × Standard Rate`
+          subjects: ['CHEMISTRY'], units: ['U6'],
+          paperTag: 'WCH16 • Recall (practical skills)',
+          name: 'Chromatography & Rate Measurements',
+          kw: 'rf chromatography clock reaction initial rate',
+          html: `• <em>R</em><sub>f</sub> = ${frac('distance moved by spot', 'distance moved by solvent front')}<br/>• Clock reactions: initial rate ∝ 1/<em>t</em> &nbsp;|&nbsp; Initial rate = gradient of tangent at <em>t</em> = 0`
         },
-        // Geography & History Exam Frameworks
+
+        // ===== Biology (no formula sheet; statistical test formulae are given in questions) =====
+        {
+          subjects: ['BIOLOGY'], units: ['U1'],
+          paperTag: 'WBI11 • Recall (not printed)',
+          name: 'Cardiovascular & Health Calculations',
+          kw: 'cardiac output stroke volume heart rate bmi waist hip hardy weinberg',
+          html: `• Cardiac output = stroke volume × heart rate<br/>• BMI = ${frac('body mass (kg)', 'height² (m²)')} &nbsp;|&nbsp; Waist-to-hip ratio = ${frac('waist', 'hip')}<br/>• Hardy–Weinberg: &nbsp; <em>p</em> + <em>q</em> = 1, &nbsp; <em>p</em>² + 2<em>pq</em> + <em>q</em>² = 1`
+        },
+        {
+          subjects: ['BIOLOGY'], units: ['U2'],
+          paperTag: 'WBI12 • Recall (not printed)',
+          name: 'Magnification, Mitotic Index & Biodiversity',
+          kw: 'magnification mitotic index index of diversity',
+          html: `• Magnification = ${frac('image size', 'actual size')}<br/>• Mitotic index = ${frac('cells in mitosis', 'total cells')} × 100%<br/>• Index of diversity: &nbsp; <em>D</em> = ${frac('<em>N</em>(<em>N</em> − 1)', '∑<em>n</em>(<em>n</em> − 1)')}`
+        },
+        {
+          subjects: ['BIOLOGY'], units: ['U3', 'U6'],
+          paperTag: 'WBI13 / WBI16 • Recall (practical skills)',
+          name: 'Rates, Calibration & Statistics',
+          kw: 'rate 1/t percentage change graticule calibration chi squared degrees of freedom q10 quadrat',
+          html: `• Rate = ${frac('change', 'time')} or ${frac('1', '<em>t</em>')} &nbsp;|&nbsp; % change = ${frac('final − initial', 'initial')} × 100%<br/>• Graticule calibration: 1 eyepiece unit = ${frac('stage divisions × size of division', 'eyepiece divisions')}<br/>• <em>Q</em><sub>10</sub> = ${frac('rate at (<em>t</em> + 10) °C', 'rate at <em>t</em> °C')}<br/>• χ² = ∑${frac('(<em>O</em> − <em>E</em>)²', '<em>E</em>')}, &nbsp; df = categories − 1 (χ², Spearman’s and <em>t</em>-test formulae are given in the question)`
+        },
+        {
+          subjects: ['BIOLOGY'], units: ['U4'],
+          paperTag: 'WBI14 • Recall (not printed)',
+          name: 'Productivity, Energy Transfer & Microbial Growth',
+          kw: 'npp gpp respiration efficiency energy transfer bacteria growth dilution',
+          html: `• NPP = GPP − R &nbsp;|&nbsp; Efficiency = ${frac('energy transferred to next level', 'energy available')} × 100%<br/>• Population after <em>n</em> generations: <em>N</em> = <em>N</em><sub>0</sub> × 2<sup><em>n</em></sup><br/>• Viable count = ${frac('colonies × dilution factor', 'volume plated')}`
+        },
+        {
+          subjects: ['BIOLOGY'], units: ['U5'],
+          paperTag: 'WBI15 • Recall (not printed)',
+          name: 'Respiration, Nerve Impulses & Gene Technology',
+          kw: 'respiratory quotient rq conduction speed pcr cycles',
+          html: `• RQ = ${frac('CO<sub>2</sub> produced', 'O<sub>2</sub> consumed')} &nbsp;(carbohydrate ≈ 1.0, protein ≈ 0.9, lipid ≈ 0.7)<br/>• Conduction speed = ${frac('distance', 'time')}<br/>• PCR copies = 2<sup><em>n</em></sup> after <em>n</em> cycles (from one molecule)`
+        },
+
+        // ===== Economics (no formula sheet) =====
+        {
+          subjects: ['ECONOMICS'], units: ['U1'],
+          paperTag: 'WEC11 • Recall (not printed)',
+          name: 'Elasticities & Tax Incidence',
+          kw: 'ped yed xed pes tax incidence subsidy',
+          html: `• PED = ${frac('%Δ<em>Q</em><sub>d</sub>', '%Δ<em>P</em>')} &nbsp;|&nbsp; YED = ${frac('%Δ<em>Q</em><sub>d</sub>', '%Δ<em>Y</em>')} &nbsp;|&nbsp; XED = ${frac('%Δ<em>Q</em><sub>d</sub> of A', '%Δ<em>P</em> of B')} &nbsp;|&nbsp; PES = ${frac('%Δ<em>Q</em><sub>s</sub>', '%Δ<em>P</em>')}<br/>• Consumer incidence = (<em>P</em><sub>new</sub> − <em>P</em><sub>old</sub>) × <em>Q</em><sub>new</sub> &nbsp;|&nbsp; Tax revenue = tax per unit × <em>Q</em><sub>new</sub><br/>• % change = ${frac('new − old', 'old')} × 100%`
+        },
+        {
+          subjects: ['ECONOMICS'], units: ['U2'],
+          paperTag: 'WEC12 • Recall (not printed)',
+          name: 'Macroeconomic Measures & Multiplier',
+          kw: 'multiplier mpc mpw real gdp index numbers inflation unemployment',
+          html: `• <em>k</em> = ${frac('1', '1 − MPC')} = ${frac('1', 'MPW')}, &nbsp; MPW = MPS + MPT + MPM<br/>• Real GDP = ${frac('nominal GDP', 'price index')} × 100 &nbsp;|&nbsp; Index = ${frac('value in year', 'value in base year')} × 100<br/>• AD = C + I + G + (X − M) &nbsp;|&nbsp; Unemployment rate = ${frac('unemployed', 'labour force')} × 100%`
+        },
+        {
+          subjects: ['ECONOMICS'], units: ['U3'],
+          paperTag: 'WEC13 • Recall (not printed)',
+          name: 'Revenue, Costs, Profit & Concentration',
+          kw: 'total revenue average revenue marginal cost profit concentration ratio',
+          html: `• TR = <em>P</em> × <em>Q</em>, &nbsp; AR = TR/<em>Q</em>, &nbsp; MR = ΔTR/Δ<em>Q</em><br/>• TC = TFC + TVC, &nbsp; ATC = TC/<em>Q</em>, &nbsp; MC = ΔTC/Δ<em>Q</em><br/>• Profit = TR − TC = (AR − ATC) × <em>Q</em> &nbsp;|&nbsp; Profit maximisation: MC = MR<br/>• <em>n</em>-firm concentration ratio = ${frac('sales of largest <em>n</em> firms', 'total market sales')} × 100%`
+        },
+        {
+          subjects: ['ECONOMICS'], units: ['U4'],
+          paperTag: 'WEC14 • Recall (not printed)',
+          name: 'Trade, Balance of Payments & Development',
+          kw: 'terms of trade current account exchange rate gini',
+          html: `• Terms of trade = ${frac('index of export prices', 'index of import prices')} × 100<br/>• Current account = trade in goods + trade in services + primary income + secondary income<br/>• Exchange-rate conversion: price abroad = domestic price × exchange rate<br/>• Gini coefficient = ${frac('A', 'A + B')} (area between Lorenz curve and line of equality)`
+        },
+
+        // ===== Business (no formula sheet) =====
+        {
+          subjects: ['BUSINESS'], units: ['U1'],
+          paperTag: 'WBS11 • Recall (not printed)',
+          name: 'Marketing & People Calculations',
+          kw: 'ped yed market share market growth labour turnover',
+          html: `• PED = ${frac('%Δ<em>Q</em><sub>d</sub>', '%Δ<em>P</em>')} &nbsp;|&nbsp; YED = ${frac('%Δ<em>Q</em><sub>d</sub>', '%Δ income')}<br/>• Market share = ${frac('firm sales', 'total market sales')} × 100% &nbsp;|&nbsp; Market growth = ${frac('change in market size', 'original size')} × 100%<br/>• Labour turnover = ${frac('staff leaving', 'average number employed')} × 100%`
+        },
+        {
+          subjects: ['BUSINESS'], units: ['U2'],
+          paperTag: 'WBS12 • Recall (not printed)',
+          name: 'Break-Even, Profit & Budgets',
+          kw: 'break even contribution margin of safety gross profit margin variance',
+          html: `• Contribution per unit = selling price − variable cost per unit<br/>• Break-even output = ${frac('fixed costs', 'contribution per unit')} &nbsp;|&nbsp; Margin of safety = actual output − break-even output<br/>• Gross profit margin = ${frac('gross profit', 'revenue')} × 100% &nbsp;|&nbsp; Profit margin = ${frac('profit for the year', 'revenue')} × 100%<br/>• Variance = actual − budgeted (favourable / adverse)`
+        },
+        {
+          subjects: ['BUSINESS'], units: ['U3'],
+          paperTag: 'WBS13 • Recall (not printed)',
+          name: 'Investment Appraisal & Ratio Analysis',
+          kw: 'arr payback npv roce gearing current ratio acid test',
+          html: `• ARR = ${frac('average annual return', 'initial investment')} × 100% &nbsp;|&nbsp; Payback = full years + ${frac('amount outstanding', 'cash inflow in next year')}<br/>• NPV = ∑(net cash flow × discount factor) − initial cost<br/>• ROCE = ${frac('operating profit', 'capital employed')} × 100% &nbsp;|&nbsp; Gearing = ${frac('non-current liabilities', 'capital employed')} × 100%<br/>• Current ratio = ${frac('current assets', 'current liabilities')} &nbsp;|&nbsp; Acid test = ${frac('current assets − inventory', 'current liabilities')}`
+        },
+        {
+          subjects: ['BUSINESS'], units: ['U4'],
+          paperTag: 'WBS14 • Recall (not printed)',
+          name: 'Global Business Calculations',
+          kw: 'exchange rate conversion percentage change growth',
+          html: `• Foreign price = domestic price × exchange rate (e.g. £ → $: multiply by $ per £)<br/>• % change = ${frac('new − old', 'old')} × 100%<br/>• Index number = ${frac('value', 'base value')} × 100`
+        },
+
+        // ===== Geography (no formula sheet) =====
         {
           subjects: ['GEOGRAPHY'], units: ['U1', 'U2', 'U3', 'U4'],
-          paperTag: 'WGE01–WGE04 • Geography Command Guide',
-          name: 'AO1 / AO2 Assessment Framework & Fieldwork Sampling',
-          kw: 'geography ao1 ao2 stratified systematic spearman',
-          html: `• <strong>Explain (4m):</strong> Point → Process mechanism → Geographical consequence.<br/>• <strong>Assess / Evaluate (9–12m):</strong> Weigh physical vs human / governance factors across spatial &amp; temporal scales.<br/>• <strong>Sampling (U4):</strong> Stratified (proportional to sub-groups) vs Systematic (regular intervals).`
+          paperTag: 'WGE01–WGE04 • Command Words',
+          name: 'Answer Structure by Command Word',
+          kw: 'explain assess evaluate command words ao1 ao2',
+          html: `• <strong>Explain:</strong> point → process / mechanism → geographical consequence.<br/>• <strong>Assess / Evaluate:</strong> weigh physical vs human factors across scales and reach a supported judgement.<br/>• No formula sheet is provided in IAL Geography.`
         },
         {
-          subjects: ['HISTORY'], units: ['U1', 'U2', 'U3', 'U4'],
-          paperTag: 'WHI01–WHI04 • History Essay Structure',
-          name: 'AO1 / AO3 Depth Study & Interpretation Framework',
-          kw: 'history essay ao1 ao3 judgement factors',
-          html: `• <strong>AO1 Depth Essay (25m):</strong> Thematic factor-by-factor analysis with precise dates/statistics, weighed against the stated factor.<br/>• <strong>AO3 Interpretations (25m):</strong> Analyse historical extracts directly, cross-referencing with contextual knowledge.`
-        },
-        {
-          subjects: ['IT'], units: ['U1', 'U2', 'U3', 'U4'],
-          paperTag: 'WIT11–WIT14 • Information Technology Formulae',
-          name: 'Bandwidth, File Transmission & Storage Calculations',
-          kw: 'it bandwidth file size mbps bits bytes storage',
-          html: `• File size in bits = Megabytes (MB) × 8 × 10⁶ (or × 8 for megabits)<br/>• Transmission time (s) = ${frac('File size (bits)', 'Bandwidth (bits/s)')}`
+          subjects: ['GEOGRAPHY'], units: ['U2', 'U4'],
+          paperTag: 'WGE02 / WGE04 • Recall (fieldwork & research)',
+          name: 'Sampling & Data Analysis',
+          kw: 'random systematic stratified sampling spearman rank',
+          html: `• <strong>Random</strong> (equal chance) &nbsp;|&nbsp; <strong>Systematic</strong> (regular intervals) &nbsp;|&nbsp; <strong>Stratified</strong> (proportional to sub-groups)<br/>• Spearman’s rank: &nbsp; <em>r</em><sub>s</sub> = 1 − ${frac('6∑<em>d</em>²', '<em>n</em>(<em>n</em>² − 1)')}<br/>• Evaluate sources by provenance, date, purpose, bias and sample size.`
         }
       ];
 
@@ -2169,32 +2624,72 @@
           if (raw) {
             const p = JSON.parse(raw);
             return {
-              handle: p.handle || 'Diver_01',
+              playerId: isUuid(p.playerId) ? p.playerId : newPlayerId(),
+              handle: sanitizeHandle(p.handle) || 'Diver_01',
               careerPoints: Number(p.careerPoints) || 0,
               totalDives: Number(p.totalDives) || 0,
               dailyRuns: p.dailyRuns || {}
             };
           }
         } catch (e) {}
-        return { handle: 'Diver_01', careerPoints: 0, totalDives: 0, dailyRuns: {} };
+        return { playerId: newPlayerId(), handle: 'Diver_01', careerPoints: 0, totalDives: 0, dailyRuns: {} };
+      }
+      function isUuid(v) {
+        return typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
+      }
+      function newPlayerId() {
+        if (window.crypto?.randomUUID) return crypto.randomUUID();
+        const b = crypto.getRandomValues(new Uint8Array(16));
+        b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+        const h = Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+        return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+      }
+      function sanitizeHandle(v) {
+        return String(v || '').replace(/[^A-Za-z0-9_\- ]/g, '').trim().slice(0, 16);
+      }
+      function escapeHtml(v) {
+        return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       }
       function saveProfile(p) {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(p)); } catch (e) {}
       }
       const userProfile = loadProfile();
+      saveProfile(userProfile);
 
-      function computeGlobalStanding(pts) {
-        const ratio = Math.min(0.995, Math.max(0.02, pts / 11500));
-        const percentile = Math.min(99.8, Math.max(12.0, Number((12 + Math.pow(ratio, 0.58) * 87.6).toFixed(1))));
-        const topPct = Math.max(0.2, Number((100 - percentile).toFixed(1)));
-        const rank = Math.max(1, Math.round((topPct / 100) * 18500));
-        return { topPct, rank };
+      const RESULTS_API = '/api/daily-results';
+
+      async function submitDailyResult(result) {
+        const res = await fetch(RESULTS_API, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ playerId: userProfile.playerId, playerName: userProfile.handle, ...result })
+        });
+        if (!res.ok) throw new Error(`Submit failed (${res.status})`);
+        return res.json();
+      }
+
+      async function fetchDailyStandings(dayKey, diveCode) {
+        const qs = new URLSearchParams({ day: dayKey, dive: diveCode, player: userProfile.playerId });
+        const res = await fetch(`${RESULTS_API}?${qs}`);
+        if (!res.ok) throw new Error(`Standings failed (${res.status})`);
+        return res.json();
+      }
+
+      function formatStanding(st) {
+        if (!st?.you) return { badge: '-', sub: '' };
+        if (st.players <= 1) return { badge: 'FIRST DIVER', sub: 'You are the first to finish this dive today' };
+        return { badge: `TOP ${st.you.topPct}%`, sub: `#${st.you.rank} of ${st.players} divers today` };
+      }
+
+      function completedDivesToday() {
+        const today = getUtcDateKey();
+        return Object.entries(userProfile.dailyRuns)
+          .filter(([, run]) => run.date === today && run.diveCode)
+          .map(([, run]) => run);
       }
 
       function updateHud() {
-        const st = computeGlobalStanding(userProfile.careerPoints);
         document.getElementById('header-total-pts').textContent = `${userProfile.careerPoints.toLocaleString()} PTS`;
-        document.getElementById('header-percentile-pill').textContent = `TOP ${st.topPct}%`;
         const hInp = document.getElementById('player-handle-input');
         if (hInp && document.activeElement !== hInp) hInp.value = userProfile.handle;
       }
@@ -2442,6 +2937,9 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
         ['daily-view', 'multiplayer-view', 'battle-view', 'summary-view'].forEach(id => {
           document.getElementById(id)?.classList.toggle('hidden', id !== viewId);
         });
+        const solving = viewId === 'battle-view';
+        document.getElementById('nav-formula-btn')?.classList.toggle('hidden', !solving);
+        if (!solving) document.getElementById('formula-sidebar')?.classList.add('hidden');
         updateHud();
       }
 
@@ -2492,6 +2990,21 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
           `;
           grid.appendChild(card);
         });
+      }
+
+      function isViewVisible(id) {
+        const shell = document.getElementById('inner-shell');
+        const view = document.getElementById(id);
+        return !!view && !!shell && !shell.classList.contains('hidden') && !view.classList.contains('hidden');
+      }
+
+      // Fired once when the UTC date rolls over: the seeded daily runs change with the date key
+      function handleDailyRotation() {
+        if (isViewVisible('daily-view')) renderPaperCards();
+        const midDailyDive = state.mode === 'daily' && isViewVisible('battle-view');
+        showToast(midDailyDive
+          ? 'New daily set is live — finish this dive to bank it for yesterday'
+          : 'New daily questions are live');
       }
 
       // -------------------------------------------------------------------
@@ -2944,9 +3457,9 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
 
         const wrap = document.getElementById('scratchpad-wrapper');
         if (wrap && typeof ResizeObserver !== 'undefined') {
-          new ResizeObserver(() => resizeScratchpad()).observe(wrap);
+          new ResizeObserver(scheduleScratchpadResize).observe(wrap);
         }
-        window.addEventListener('resize', () => { resizeScratchpad(); resizeDiagramCanvas(); });
+        window.addEventListener('resize', () => { scheduleScratchpadResize(); resizeDiagramCanvas(); });
         updateNotebookNavUI();
         resizeScratchpad();
       }
@@ -2963,10 +3476,25 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
         const rect = wrap.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        notebook.canvas.width = Math.floor(rect.width * dpr);
-        notebook.canvas.height = Math.floor(rect.height * dpr);
-        notebook.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const targetW = Math.floor(rect.width * dpr);
+        const targetH = Math.floor(rect.height * dpr);
+        notebook.canvas.style.width = '100%';
+        notebook.canvas.style.height = '100%';
+        if (notebook.canvas.width !== targetW || notebook.canvas.height !== targetH) {
+          notebook.canvas.width = targetW;
+          notebook.canvas.height = targetH;
+          notebook.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
         redrawScratchpad();
+      }
+
+      let scratchpadResizeFrame = 0;
+      function scheduleScratchpadResize() {
+        if (scratchpadResizeFrame) return;
+        scratchpadResizeFrame = requestAnimationFrame(() => {
+          scratchpadResizeFrame = 0;
+          resizeScratchpad();
+        });
       }
 
       function redrawScratchpad() {
@@ -3020,6 +3548,7 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
         state.mode = mode;
         state.selectedSubject = subj;
         state.selectedUnit = unit;
+        state.runDateKey = getUtcDateKey();
         state.questions = buildDailyRun(subj, unit);
         state.currentRound = 0;
         state.runScore = 0;
@@ -3330,10 +3859,13 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
 
         const totalMarks = state.questions.reduce((s, q) => s + q.marks, 0);
         const clearedMarks = state.history.reduce((s, h) => s + (h.solved ? h.marks : 0), 0);
-        const key = `${getUtcDateKey()}:${state.selectedSubject}:${state.selectedUnit}`;
+        const runDate = state.runDateKey || getUtcDateKey();
+        const key = `${runDate}:${state.selectedSubject}:${state.selectedUnit}`;
+
+        const diveCode = `${state.selectedSubject}:${state.selectedUnit}`;
 
         if (state.mode === 'daily' && !userProfile.dailyRuns[key]) {
-          userProfile.dailyRuns[key] = { score: state.runScore, date: getUtcDateKey() };
+          userProfile.dailyRuns[key] = { score: state.runScore, date: runDate, diveCode };
           userProfile.careerPoints += state.runScore;
           userProfile.totalDives += 1;
           saveProfile(userProfile);
@@ -3344,10 +3876,30 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
         }
 
         updateHud();
-        const st = computeGlobalStanding(userProfile.careerPoints);
         document.getElementById('final-player-score').textContent = state.runScore.toLocaleString();
         document.getElementById('final-solved-count').textContent = `${clearedMarks} / ${totalMarks} marks`;
-        document.getElementById('final-percentile-badge').textContent = `TOP ${st.topPct}%`;
+
+        const pctBox = document.getElementById('summary-percentile-box');
+        const pctBadge = document.getElementById('final-percentile-badge');
+        const pctSub = document.getElementById('final-percentile-sub');
+        if (state.mode === 'daily') {
+          state.lastDive = { dayKey: runDate, diveCode };
+          pctBox.classList.remove('hidden');
+          pctBadge.textContent = '...';
+          pctSub.textContent = 'Ranking against today\'s divers';
+          submitDailyResult({ dayKey: runDate, diveCode, score: state.runScore, marks: clearedMarks, totalMarks })
+            .then((standing) => {
+              const f = formatStanding(standing);
+              pctBadge.textContent = f.badge;
+              pctSub.textContent = f.sub;
+            })
+            .catch(() => {
+              pctBadge.textContent = 'OFFLINE';
+              pctSub.textContent = 'Could not reach the leaderboard';
+            });
+        } else {
+          pctBox.classList.add('hidden');
+        }
 
         const rivalBox = document.getElementById('summary-rival-box');
         const rematchBtn = document.getElementById('summary-rematch-btn');
@@ -3434,32 +3986,72 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
           : `<div class="subcard text-center font-mono" style="padding:16px;font-size:12px;color:var(--text-muted);">No matching formula found.</div>`;
       }
 
+      function diveLabel(diveCode) {
+        const [subj, unit] = diveCode.split(':');
+        const meta = SUBJECT_META[subj];
+        const u = meta?.units.find(x => x.id === unit);
+        return meta ? `${meta.label} ${unit}${u ? ` (${u.code})` : ''}` : diveCode;
+      }
+
+      async function renderLeaderboardFor(dive) {
+        const subtitle = document.getElementById('lb-modal-subtitle');
+        const tbody = document.getElementById('leaderboard-tbody');
+        subtitle.textContent = `${diveLabel(dive.diveCode)} • ${dive.dayKey}`;
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center font-mono" style="color:var(--text-muted);">Loading standings...</td></tr>`;
+
+        document.querySelectorAll('#lb-dive-picker button').forEach(b => {
+          b.className = b.dataset.dive === dive.diveCode ? 'btn-outline-cyan font-mono' : 'btn-dark font-mono';
+        });
+
+        try {
+          const st = await fetchDailyStandings(dive.dayKey, dive.diveCode);
+          const f = formatStanding(st);
+          document.getElementById('modal-career-pts').textContent = st.you ? st.you.score.toLocaleString() : '-';
+          document.getElementById('modal-global-rank').textContent = st.you ? `#${st.you.rank} / ${st.players}` : '-';
+          document.getElementById('modal-percentile-val').textContent = f.badge;
+
+          tbody.innerHTML = st.board.length
+            ? st.board.map((r, i) => `<tr style="${r.isYou ? 'background:rgba(255,46,99,0.16);font-weight:700;' : ''}">
+                <td class="font-pixel" style="color:var(--cyan);">#${i + 1}</td>
+                <td class="font-mono">${escapeHtml(r.name)}${r.isYou ? ' (YOU)' : ''}</td>
+                <td class="text-right font-pixel">${r.score.toLocaleString()}</td>
+                <td class="text-right font-mono" style="color:var(--emerald);">${r.marks} / ${r.totalMarks}</td>
+              </tr>`).join('')
+            : `<tr><td colspan="4" class="text-center font-mono" style="color:var(--text-muted);">No divers yet today.</td></tr>`;
+        } catch (e) {
+          tbody.innerHTML = `<tr><td colspan="4" class="text-center font-mono" style="color:var(--coral-soft);">Leaderboard is unavailable right now.</td></tr>`;
+        }
+      }
+
       function openLeaderboardModal() {
-        const st = computeGlobalStanding(userProfile.careerPoints);
-        document.getElementById('modal-career-pts').textContent = userProfile.careerPoints.toLocaleString();
-        document.getElementById('modal-global-rank').textContent = `#${st.rank.toLocaleString()}`;
-        document.getElementById('modal-percentile-val').textContent = `TOP ${st.topPct}%`;
+        const dives = completedDivesToday();
+        const hasDives = dives.length > 0;
+        document.getElementById('lb-empty-note').classList.toggle('hidden', hasDives);
+        document.getElementById('lb-stats-grid').classList.toggle('hidden', !hasDives);
+        document.getElementById('lb-table-wrap').classList.toggle('hidden', !hasDives);
+        document.getElementById('lb-modal-subtitle').textContent = hasDives ? '' : `Today • ${getUtcDateKey()}`;
 
-        const rivals = [
-          { handle: 'AStar_Kaito', points: 14200 },
-          { handle: 'Euler_Maya', points: 12650 },
-          { handle: 'D1_PrimMaster', points: 10940 },
-          { handle: 'Nicosia_Phys', points: 8920 },
-          { handle: 'Riyadh_Quant', points: 6810 },
-          { handle: userProfile.handle + ' (YOU)', points: userProfile.careerPoints, isUser: true }
-        ].sort((a, b) => b.points - a.points);
-
-        document.getElementById('leaderboard-tbody').innerHTML = rivals.map((r, i) => {
-          const rSt = computeGlobalStanding(r.points);
-          return `<tr style="${r.isUser ? 'background:rgba(255,46,99,0.16);font-weight:700;' : ''}">
-            <td class="font-pixel" style="color:var(--cyan);">#${i + 1}</td>
-            <td class="font-mono">${r.handle}</td>
-            <td class="text-right font-pixel">${r.points.toLocaleString()}</td>
-            <td class="text-right font-mono" style="color:var(--emerald);">Top ${rSt.topPct}%</td>
-          </tr>`;
-        }).join('');
+        const picker = document.getElementById('lb-dive-picker');
+        picker.innerHTML = '';
+        if (dives.length > 1) {
+          dives.forEach(d => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.dataset.dive = d.diveCode;
+            b.style.cssText = 'padding:6px 10px;font-size:11px;';
+            b.textContent = diveLabel(d.diveCode);
+            b.addEventListener('click', () => renderLeaderboardFor(d));
+            picker.appendChild(b);
+          });
+        }
 
         document.getElementById('leaderboard-modal').classList.remove('hidden');
+
+        if (hasDives) {
+          const preferred = state.lastDive && dives.find(d => d.diveCode === state.lastDive.diveCode && d.date === state.lastDive.dayKey);
+          const target = preferred || dives[dives.length - 1];
+          renderLeaderboardFor({ dayKey: target.date, diveCode: target.diveCode });
+        }
       }
 
       // -------------------------------------------------------------------
@@ -3580,9 +4172,10 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
         });
 
         document.getElementById('player-handle-input')?.addEventListener('change', (e) => {
-          const val = String(e.target.value || '').trim();
+          const val = sanitizeHandle(e.target.value);
+          e.target.value = val || userProfile.handle;
           if (val) {
-            userProfile.handle = val.slice(0, 16);
+            userProfile.handle = val;
             saveProfile(userProfile);
             updateHud();
           }
@@ -3785,8 +4378,7 @@ alter publication supabase_realtime add table public.exillion_rooms;`;
       initScratchpad();
       bindEvents();
       updateHud();
-      updateGmtCountdown();
-      setInterval(updateGmtCountdown, 1000);
+      startDailyCountdown();
       checkUrlInviteParams();
     })();
   </script>

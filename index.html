@@ -3479,7 +3479,42 @@
       // -------------------------------------------------------------------
       // 12. EVENT BINDINGS & URL INVITE PARSING
       // -------------------------------------------------------------------
+      let buttonSoundContext;
+      let lastButtonSoundAt = 0;
+
+      function playButtonSound() {
+        const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextConstructor) return;
+
+        buttonSoundContext ||= new AudioContextConstructor();
+        if (buttonSoundContext.state === 'suspended') buttonSoundContext.resume();
+
+        const now = buttonSoundContext.currentTime;
+        const oscillator = buttonSoundContext.createOscillator();
+        const gain = buttonSoundContext.createGain();
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(520, now);
+        oscillator.frequency.exponentialRampToValueAtTime(410, now + 0.07);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.012, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+        oscillator.connect(gain);
+        gain.connect(buttonSoundContext.destination);
+        oscillator.start(now);
+        oscillator.stop(now + 0.09);
+      }
+
       function bindEvents() {
+        document.addEventListener('click', (event) => {
+          const button = event.target.closest?.('button, input[type="button"], input[type="submit"], [role="button"]');
+          if (!button || button.disabled || button.getAttribute('aria-disabled') === 'true') return;
+
+          const now = performance.now();
+          if (now - lastButtonSoundAt < 45) return;
+          lastButtonSoundAt = now;
+          playButtonSound();
+        }, true);
+
         document.getElementById('home-daily-btn')?.addEventListener('click', () => {
           showInnerView('daily-view');
           renderSubjectGrid();

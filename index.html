@@ -693,30 +693,32 @@
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
     #archive-date-input { color-scheme: dark; background: var(--bg-elevated, #0b1730); color: var(--text, #e6f1ff); border: 1px solid rgba(94,234,212,0.35); border-radius: 6px; }
 
-    /* Winter aurora: snowfield surfaces with quiet boreal greens and glacial blue. */
+    /* Aurora night: the supplied alpine lights photograph anchors the whole experience. */
     :root {
-      --bg-abyss: #E8F0EF;
-      --bg-deep: #F4F8F6;
-      --bg-card: #FFFFFF;
-      --bg-elevated: #E0EBE9;
-      --border-slate: #D0DEDC;
-      --border-bright: #91B1AE;
-      --coral: #47786C;
-      --coral-soft: #365F56;
-      --crimson: #527B86;
-      --cyan: #397D8A;
-      --emerald: #5B8469;
-      --amber: #927746;
-      --text-main: #263A40;
-      --text-muted: #657A7E;
+      --bg-abyss: #09142B;
+      --bg-deep: #101D37;
+      --bg-card: #14233E;
+      --bg-elevated: #1D304D;
+      --border-slate: #30445F;
+      --border-bright: #5D8292;
+      --coral: #74C9A9;
+      --coral-soft: #9CDEC7;
+      --crimson: #668CB5;
+      --cyan: #81D5E2;
+      --emerald: #79C49A;
+      --amber: #A896D4;
+      --text-main: #EDF4F4;
+      --text-muted: #B4C4D1;
     }
 
     html, body {
-      background:
-        radial-gradient(ellipse 82% 48% at 12% 0%, rgba(83, 157, 119, 0.44), transparent 74%),
-        radial-gradient(ellipse 68% 44% at 55% 2%, rgba(78, 145, 170, 0.38), transparent 76%),
-        radial-gradient(ellipse 54% 40% at 97% 8%, rgba(136, 171, 125, 0.32), transparent 76%),
-        linear-gradient(180deg, #DCEAE6 0%, #F2F7F5 49%, #E8F0EE 100%);
+      background-color: var(--bg-abyss);
+      background-image:
+        linear-gradient(180deg, rgba(7, 13, 34, 0.2) 0%, rgba(7, 13, 34, 0.4) 46%, rgba(7, 13, 34, 0.78) 100%),
+        url("https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_2130-j4ietPCv1QUUUPe0eGf4ykHhCSXemf.jpeg");
+      background-position: center center;
+      background-size: cover;
+      background-repeat: no-repeat;
       background-attachment: fixed;
       color: var(--text-main);
     }
@@ -730,65 +732,66 @@
     .font-mono { color: inherit; }
     .pearson-paper-box { color: var(--text-main); }
     .pearson-paper-box .q-submarks { color: var(--cyan); }
-    .home-emblem-glow { filter: drop-shadow(0 5px 12px rgba(54, 95, 86, 0.15)); }
+    .home-emblem-glow { filter: drop-shadow(0 5px 16px rgba(116, 201, 169, 0.24)); }
     .home-wordmark {
       color: var(--text-main);
-      text-shadow: none;
+      text-shadow: 0 2px 18px rgba(4, 10, 28, 0.55);
       letter-spacing: 0.075em;
     }
     .home-menu-box {
-      background: rgba(250, 253, 251, 0.82);
-      border: 1px solid var(--border-slate);
+      background: rgba(11, 24, 46, 0.76);
+      border: 1px solid rgba(167, 210, 216, 0.26);
       border-radius: 14px;
       color: var(--text-main);
-      box-shadow: 0 8px 24px rgba(38, 58, 64, 0.06);
+      box-shadow: 0 8px 24px rgba(3, 8, 25, 0.22);
       letter-spacing: 0.06em;
+      backdrop-filter: blur(10px);
       transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease;
     }
     .home-menu-box-primary {
-      border-color: rgba(71, 120, 108, 0.62);
-      box-shadow: 0 6px 20px rgba(71, 120, 108, 0.09);
+      border-color: rgba(116, 201, 169, 0.7);
+      box-shadow: 0 6px 20px rgba(4, 20, 32, 0.24);
     }
     .home-menu-box-primary:hover {
-      background: rgba(91, 132, 105, 0.1);
+      background: rgba(25, 65, 69, 0.82);
       border-color: var(--coral);
-      box-shadow: 0 8px 22px rgba(71, 120, 108, 0.12);
+      box-shadow: 0 8px 22px rgba(39, 113, 102, 0.2);
     }
-    .home-menu-box-secondary { border-color: rgba(57, 125, 138, 0.36); }
+    .home-menu-box-secondary { border-color: rgba(129, 213, 226, 0.45); }
     .home-menu-box-secondary:hover {
-      background: rgba(57, 125, 138, 0.08);
+      background: rgba(20, 53, 73, 0.82);
       border-color: var(--cyan);
-      box-shadow: 0 8px 20px rgba(57, 125, 138, 0.1);
+      box-shadow: 0 8px 20px rgba(63, 139, 163, 0.2);
     }
     .home-menu-sub { color: var(--cyan); font-weight: 600; }
     .btn-coral {
       background: var(--coral);
-      color: #FFFFFF;
-      box-shadow: 0 5px 16px rgba(71, 120, 108, 0.14);
+      color: #09142B;
+      box-shadow: 0 5px 16px rgba(116, 201, 169, 0.18);
     }
     .btn-coral:hover { background: var(--coral-soft); }
-    .btn-cyan { background: #B8D8D9; color: #263A40; }
-    .btn-cyan:hover { background: #C9E3E1; }
+    .btn-cyan { background: var(--cyan); color: #09142B; }
+    .btn-cyan:hover { background: #A9E5E9; }
     .btn-dark {
-      background: var(--bg-card);
+      background: var(--bg-deep);
       border-color: var(--border-slate);
       color: var(--text-main);
     }
     .btn-dark:hover { background: var(--bg-elevated); border-color: var(--border-bright); }
     .btn-outline-cyan {
-      background: rgba(255, 255, 255, 0.55);
-      border-color: rgba(57, 125, 138, 0.38);
-      color: #326F7A;
+      background: rgba(13, 28, 51, 0.72);
+      border-color: rgba(129, 213, 226, 0.42);
+      color: var(--cyan);
     }
-    .btn-outline-cyan:hover { background: #E0EFED; border-color: var(--cyan); }
+    .btn-outline-cyan:hover { background: rgba(31, 62, 81, 0.9); border-color: var(--cyan); }
     .btn-outline-coral {
-      background: rgba(71, 120, 108, 0.08);
-      border-color: rgba(71, 120, 108, 0.38);
+      background: rgba(116, 201, 169, 0.1);
+      border-color: rgba(116, 201, 169, 0.4);
       color: var(--coral-soft);
     }
-    .btn-outline-coral:hover { background: rgba(71, 120, 108, 0.15); }
+    .btn-outline-coral:hover { background: rgba(116, 201, 169, 0.18); }
     input[type="text"], textarea, select {
-      background: rgba(255, 255, 255, 0.84);
+      background: rgba(9, 20, 43, 0.86);
       border-color: var(--border-slate);
       color: var(--text-main);
       border-radius: 10px;
@@ -796,52 +799,53 @@
     input[type="text"]::placeholder, textarea::placeholder { color: var(--text-muted); }
     input[type="text"]:focus, textarea:focus, select:focus {
       border-color: var(--cyan);
-      box-shadow: 0 0 0 3px rgba(57, 125, 138, 0.12);
+      box-shadow: 0 0 0 3px rgba(129, 213, 226, 0.16);
     }
     header.inner-topbar {
-      background: rgba(244, 248, 246, 0.92);
-      border-bottom-color: rgba(145, 177, 174, 0.44);
+      background: rgba(8, 18, 39, 0.84);
+      border-bottom-color: rgba(167, 210, 216, 0.18);
+      backdrop-filter: blur(14px);
     }
     .card, .subcard, .paper-card, .subject-pill, .pearson-paper-box {
       color: var(--text-main);
     }
-    .card { box-shadow: 0 8px 22px rgba(38, 58, 64, 0.07); }
-    .badge { background: #E8F1EF; color: #397D8A; }
+    .card { box-shadow: 0 8px 22px rgba(3, 8, 25, 0.2); }
+    .badge { background: rgba(16, 37, 60, 0.88); color: var(--cyan); }
     .badge-coral {
-      background: rgba(71, 120, 108, 0.1);
-      border-color: rgba(71, 120, 108, 0.26);
+      background: rgba(116, 201, 169, 0.12);
+      border-color: rgba(116, 201, 169, 0.3);
       color: var(--coral-soft);
     }
     .badge-emerald {
-      background: rgba(91, 132, 105, 0.1);
-      border-color: rgba(91, 132, 105, 0.28);
-      color: #477454;
+      background: rgba(121, 196, 154, 0.12);
+      border-color: rgba(121, 196, 154, 0.3);
+      color: #9EDBB5;
     }
     .subject-pill.active {
       border-color: var(--coral);
-      background: rgba(71, 120, 108, 0.09);
+      background: rgba(116, 201, 169, 0.12);
     }
     .paper-card:hover, .subject-pill:hover { border-color: var(--border-bright); }
     .mp-wr-player {
-      border-color: rgba(57, 125, 138, 0.24);
-      background: rgba(255, 255, 255, 0.64);
+      border-color: rgba(129, 213, 226, 0.24);
+      background: rgba(9, 20, 43, 0.72);
     }
     .formula-drawer, .modal-panel {
       background: var(--bg-card);
       color: var(--text-main);
       border-color: var(--border-slate);
     }
-    .formula-drawer { box-shadow: -12px 0 36px rgba(38, 58, 64, 0.12); }
-    .modal-backdrop { background: rgba(35, 57, 61, 0.28); }
-    .modal-panel { box-shadow: 0 18px 48px rgba(38, 58, 64, 0.14); }
+    .formula-drawer { box-shadow: -12px 0 36px rgba(3, 8, 25, 0.38); }
+    .modal-backdrop { background: rgba(4, 10, 28, 0.7); }
+    .modal-panel { box-shadow: 0 18px 48px rgba(3, 8, 25, 0.42); }
     #toast-banner {
-      background: var(--bg-card);
+      background: var(--bg-elevated);
       border-color: var(--border-bright);
       color: var(--text-main);
-      box-shadow: 0 8px 24px rgba(38, 58, 64, 0.12);
+      box-shadow: 0 8px 24px rgba(3, 8, 25, 0.28);
     }
     table.lb-table th { background: var(--bg-elevated); color: var(--text-muted); }
-    #archive-date-input { color-scheme: light; background: var(--bg-card); color: var(--text-main); border-color: var(--border-slate); }
+    #archive-date-input { color-scheme: dark; background: var(--bg-card); color: var(--text-main); border-color: var(--border-slate); }
     button:focus-visible, a:focus-visible {
       outline: 2px solid var(--cyan);
       outline-offset: 3px;

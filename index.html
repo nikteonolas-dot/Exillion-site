@@ -27,10 +27,10 @@
       --bg-elevated: #102244;
       --border-slate: #162A4D;
       --border-bright: #2B5091;
-      --coral: #FF2E63;
+      --coral: #5B9B80;
       --coral-soft: #FF5E7E;
-      --crimson: #9E1938;
-      --cyan: #7BE3FF;
+      --crimson: #365F56;
+      --cyan: #79B9C6;
       --emerald: #34D399;
       --amber: #FBBF24;
       --text-main: #F1F5F9;
@@ -692,6 +692,163 @@
     }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
     #archive-date-input { color-scheme: dark; background: var(--bg-elevated, #0b1730); color: var(--text, #e6f1ff); border: 1px solid rgba(94,234,212,0.35); border-radius: 6px; }
+
+    /* Winter aurora: snowfield surfaces with quiet boreal greens and glacial blue. */
+    :root {
+      --bg-abyss: #E8F0EF;
+      --bg-deep: #F4F8F6;
+      --bg-card: #FFFFFF;
+      --bg-elevated: #E0EBE9;
+      --border-slate: #D0DEDC;
+      --border-bright: #91B1AE;
+      --coral: #47786C;
+      --coral-soft: #365F56;
+      --crimson: #527B86;
+      --cyan: #397D8A;
+      --emerald: #5B8469;
+      --amber: #927746;
+      --text-main: #263A40;
+      --text-muted: #657A7E;
+    }
+
+    html, body {
+      background:
+        radial-gradient(ellipse 82% 48% at 12% 0%, rgba(83, 157, 119, 0.44), transparent 74%),
+        radial-gradient(ellipse 68% 44% at 55% 2%, rgba(78, 145, 170, 0.38), transparent 76%),
+        radial-gradient(ellipse 54% 40% at 97% 8%, rgba(136, 171, 125, 0.32), transparent 76%),
+        linear-gradient(180deg, #DCEAE6 0%, #F2F7F5 49%, #E8F0EE 100%);
+      background-attachment: fixed;
+      color: var(--text-main);
+    }
+    .crt-scanlines, .kelp-corner-left, .kelp-corner-right { display: none; }
+    .font-pixel {
+      font-family: inherit;
+      font-weight: 700;
+      letter-spacing: 0.045em;
+      text-transform: none;
+    }
+    .font-mono { color: inherit; }
+    .pearson-paper-box { color: var(--text-main); }
+    .pearson-paper-box .q-submarks { color: var(--cyan); }
+    .home-emblem-glow { filter: drop-shadow(0 5px 12px rgba(54, 95, 86, 0.15)); }
+    .home-wordmark {
+      color: var(--text-main);
+      text-shadow: none;
+      letter-spacing: 0.075em;
+    }
+    .home-menu-box {
+      background: rgba(250, 253, 251, 0.82);
+      border: 1px solid var(--border-slate);
+      border-radius: 14px;
+      color: var(--text-main);
+      box-shadow: 0 8px 24px rgba(38, 58, 64, 0.06);
+      letter-spacing: 0.06em;
+      transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease;
+    }
+    .home-menu-box-primary {
+      border-color: rgba(71, 120, 108, 0.62);
+      box-shadow: 0 6px 20px rgba(71, 120, 108, 0.09);
+    }
+    .home-menu-box-primary:hover {
+      background: rgba(91, 132, 105, 0.1);
+      border-color: var(--coral);
+      box-shadow: 0 8px 22px rgba(71, 120, 108, 0.12);
+    }
+    .home-menu-box-secondary { border-color: rgba(57, 125, 138, 0.36); }
+    .home-menu-box-secondary:hover {
+      background: rgba(57, 125, 138, 0.08);
+      border-color: var(--cyan);
+      box-shadow: 0 8px 20px rgba(57, 125, 138, 0.1);
+    }
+    .home-menu-sub { color: var(--cyan); font-weight: 600; }
+    .btn-coral {
+      background: var(--coral);
+      color: #FFFFFF;
+      box-shadow: 0 5px 16px rgba(71, 120, 108, 0.14);
+    }
+    .btn-coral:hover { background: var(--coral-soft); }
+    .btn-cyan { background: #B8D8D9; color: #263A40; }
+    .btn-cyan:hover { background: #C9E3E1; }
+    .btn-dark {
+      background: var(--bg-card);
+      border-color: var(--border-slate);
+      color: var(--text-main);
+    }
+    .btn-dark:hover { background: var(--bg-elevated); border-color: var(--border-bright); }
+    .btn-outline-cyan {
+      background: rgba(255, 255, 255, 0.55);
+      border-color: rgba(57, 125, 138, 0.38);
+      color: #326F7A;
+    }
+    .btn-outline-cyan:hover { background: #E0EFED; border-color: var(--cyan); }
+    .btn-outline-coral {
+      background: rgba(71, 120, 108, 0.08);
+      border-color: rgba(71, 120, 108, 0.38);
+      color: var(--coral-soft);
+    }
+    .btn-outline-coral:hover { background: rgba(71, 120, 108, 0.15); }
+    input[type="text"], textarea, select {
+      background: rgba(255, 255, 255, 0.84);
+      border-color: var(--border-slate);
+      color: var(--text-main);
+      border-radius: 10px;
+    }
+    input[type="text"]::placeholder, textarea::placeholder { color: var(--text-muted); }
+    input[type="text"]:focus, textarea:focus, select:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(57, 125, 138, 0.12);
+    }
+    header.inner-topbar {
+      background: rgba(244, 248, 246, 0.92);
+      border-bottom-color: rgba(145, 177, 174, 0.44);
+    }
+    .card, .subcard, .paper-card, .subject-pill, .pearson-paper-box {
+      color: var(--text-main);
+    }
+    .card { box-shadow: 0 8px 22px rgba(38, 58, 64, 0.07); }
+    .badge { background: #E8F1EF; color: #397D8A; }
+    .badge-coral {
+      background: rgba(71, 120, 108, 0.1);
+      border-color: rgba(71, 120, 108, 0.26);
+      color: var(--coral-soft);
+    }
+    .badge-emerald {
+      background: rgba(91, 132, 105, 0.1);
+      border-color: rgba(91, 132, 105, 0.28);
+      color: #477454;
+    }
+    .subject-pill.active {
+      border-color: var(--coral);
+      background: rgba(71, 120, 108, 0.09);
+    }
+    .paper-card:hover, .subject-pill:hover { border-color: var(--border-bright); }
+    .mp-wr-player {
+      border-color: rgba(57, 125, 138, 0.24);
+      background: rgba(255, 255, 255, 0.64);
+    }
+    .formula-drawer, .modal-panel {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border-color: var(--border-slate);
+    }
+    .formula-drawer { box-shadow: -12px 0 36px rgba(38, 58, 64, 0.12); }
+    .modal-backdrop { background: rgba(35, 57, 61, 0.28); }
+    .modal-panel { box-shadow: 0 18px 48px rgba(38, 58, 64, 0.14); }
+    #toast-banner {
+      background: var(--bg-card);
+      border-color: var(--border-bright);
+      color: var(--text-main);
+      box-shadow: 0 8px 24px rgba(38, 58, 64, 0.12);
+    }
+    table.lb-table th { background: var(--bg-elevated); color: var(--text-muted); }
+    #archive-date-input { color-scheme: light; background: var(--bg-card); color: var(--text-main); border-color: var(--border-slate); }
+    button:focus-visible, a:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 3px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+    }
   </style>
 </head>
 <body>
@@ -730,21 +887,21 @@
     <div class="home-brand-row">
       <!-- 16-Bit Coral-Pink Folded-Corner Exam Sheet Emblem with Ice-Cyan Glints & Checkmark -->
       <svg class="pixel-crisp home-emblem-glow" width="68" height="68" viewBox="0 0 16 16" fill="none" aria-label="Revizz Emblem">
-        <rect x="3" y="1" width="8" height="14" fill="#9E1938" />
-        <rect x="11" y="4" width="2" height="11" fill="#9E1938" />
-        <rect x="3" y="1" width="7" height="13" fill="#FF2E63" />
-        <rect x="10" y="4" width="2" height="10" fill="#FF2E63" />
-        <rect x="4" y="2" width="3" height="1" fill="#7BE3FF" />
-        <rect x="4" y="3" width="1" height="2" fill="#7BE3FF" />
-        <rect x="10" y="1" width="1" height="3" fill="#FF8FA3" />
-        <rect x="11" y="2" width="1" height="2" fill="#FF8FA3" />
-        <rect x="12" y="3" width="1" height="1" fill="#FF8FA3" />
-        <rect x="5" y="5" width="4" height="1" fill="#590D22" />
-        <rect x="5" y="7" width="5" height="1" fill="#590D22" />
-        <rect x="5" y="9" width="3" height="1" fill="#7BE3FF" />
-        <rect x="7" y="11" width="1" height="1" fill="#7BE3FF" />
+        <rect x="3" y="1" width="8" height="14" fill="#365F56" />
+        <rect x="11" y="4" width="2" height="11" fill="#365F56" />
+        <rect x="3" y="1" width="7" height="13" fill="#5B9B80" />
+        <rect x="10" y="4" width="2" height="10" fill="#5B9B80" />
+        <rect x="4" y="2" width="3" height="1" fill="#79B9C6" />
+        <rect x="4" y="3" width="1" height="2" fill="#79B9C6" />
+        <rect x="10" y="1" width="1" height="3" fill="#B9D5CE" />
+        <rect x="11" y="2" width="1" height="2" fill="#B9D5CE" />
+        <rect x="12" y="3" width="1" height="1" fill="#B9D5CE" />
+        <rect x="5" y="5" width="4" height="1" fill="#294C49" />
+        <rect x="5" y="7" width="5" height="1" fill="#294C49" />
+        <rect x="5" y="9" width="3" height="1" fill="#79B9C6" />
+        <rect x="7" y="11" width="1" height="1" fill="#79B9C6" />
         <rect x="8" y="12" width="1" height="1" fill="#FFFFFF" />
-        <rect x="9" y="11" width="1" height="1" fill="#7BE3FF" />
+        <rect x="9" y="11" width="1" height="1" fill="#79B9C6" />
         <rect x="10" y="10" width="1" height="1" fill="#FFFFFF" />
       </svg>
       <div class="font-pixel home-wordmark">REVIZZ</div>
@@ -769,11 +926,11 @@
       <div class="container inner-topbar-inner">
         <button type="button" id="nav-home-btn" class="flex items-center" style="background:transparent;padding:4px;">
           <svg class="pixel-crisp" width="26" height="26" viewBox="0 0 16 16" fill="none">
-            <rect x="3" y="1" width="8" height="14" fill="#9E1938" />
-            <rect x="11" y="4" width="2" height="11" fill="#9E1938" />
-            <rect x="3" y="1" width="7" height="13" fill="#FF2E63" />
-            <rect x="10" y="4" width="2" height="10" fill="#FF2E63" />
-            <rect x="4" y="2" width="3" height="1" fill="#7BE3FF" />
+            <rect x="3" y="1" width="8" height="14" fill="#365F56" />
+            <rect x="11" y="4" width="2" height="11" fill="#365F56" />
+            <rect x="3" y="1" width="7" height="13" fill="#5B9B80" />
+            <rect x="10" y="4" width="2" height="10" fill="#5B9B80" />
+            <rect x="4" y="2" width="3" height="1" fill="#79B9C6" />
             <rect x="8" y="12" width="1" height="1" fill="#FFFFFF" />
             <rect x="10" y="10" width="1" height="1" fill="#FFFFFF" />
           </svg>
@@ -1038,7 +1195,7 @@
 
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div id="pen-toolbar" class="flex flex-wrap items-center gap-1-5">
-                <button type="button" data-pen="#7BE3FF" class="pen-swatch" style="width:22px;height:22px;border-radius:50%;background:#7BE3FF;border:2px solid #FFFFFF;" aria-label="Cyan ink"></button>
+                <button type="button" data-pen="#79B9C6" class="pen-swatch" style="width:22px;height:22px;border-radius:50%;background:#79B9C6;border:2px solid #FFFFFF;" aria-label="Cyan ink"></button>
                 <button type="button" data-pen="#FF5E7E" class="pen-swatch" style="width:22px;height:22px;border-radius:50%;background:#FF5E7E;border:1px solid #64748B;" aria-label="Coral ink"></button>
                 <button type="button" data-pen="#FFFFFF" class="pen-swatch" style="width:22px;height:22px;border-radius:50%;background:#FFFFFF;border:1px solid #64748B;" aria-label="White ink"></button>
                 <button type="button" data-pen="#34D399" class="pen-swatch" style="width:22px;height:22px;border-radius:50%;background:#34D399;border:1px solid #64748B;" aria-label="Emerald ink"></button>
@@ -2425,7 +2582,7 @@
       // 9. INTERACTIVE EXAM DIAGRAM + MULTI-PAGE WORKING-OUT SCRATCHPAD
       // -------------------------------------------------------------------
       const diagPad = { canvas: null, ctx: null, drawing: false, color: '#DC2626', strokes: [], currentStroke: null, activeDiagramKey: null };
-      const notebook = { canvas: null, ctx: null, drawing: false, color: '#7BE3FF', tool: 'pen', surface: 'abyss', pages: [{ strokes: [], embeddedDiagram: null }], currentIndex: 0, currentStroke: null };
+      const notebook = { canvas: null, ctx: null, drawing: false, color: '#79B9C6', tool: 'pen', surface: 'abyss', pages: [{ strokes: [], embeddedDiagram: null }], currentIndex: 0, currentStroke: null };
 
       function initDiagramAnnotator() {
         diagPad.canvas = document.getElementById('diagram-annot-canvas');
@@ -3476,7 +3633,7 @@
         document.querySelectorAll('.pen-swatch').forEach(btn => {
           btn.addEventListener('click', () => {
             notebook.tool = 'pen';
-            notebook.color = btn.dataset.pen || '#7BE3FF';
+            notebook.color = btn.dataset.pen || '#79B9C6';
             document.querySelectorAll('.pen-swatch').forEach(b => {
               b.style.border = b === btn ? '2px solid #FFFFFF' : '1px solid #64748B';
             });

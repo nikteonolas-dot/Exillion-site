@@ -48,4 +48,4 @@ http.createServer(async (req, res) => {
   } catch {
     res.writeHead(404).end('Not found');
   }
-}).listen(port, '0.0.0.0', () => console.log(`Exillion dev server on http://localhost:${port}`));
+}).listen(port, '0.0.0.0', () => console.log(`Revizz dev server on http://localhost:${port}`));

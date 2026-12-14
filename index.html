@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>EXILLION</title>
+  <title>REVIZZ</title>
   
   <!-- Vercel Speed Insights -->
   <script type="module">
@@ -729,7 +729,7 @@
   <section id="home-screen">
     <div class="home-brand-row">
       <!-- 16-Bit Coral-Pink Folded-Corner Exam Sheet Emblem with Ice-Cyan Glints & Checkmark -->
-      <svg class="pixel-crisp home-emblem-glow" width="68" height="68" viewBox="0 0 16 16" fill="none" aria-label="Exillion Emblem">
+      <svg class="pixel-crisp home-emblem-glow" width="68" height="68" viewBox="0 0 16 16" fill="none" aria-label="Revizz Emblem">
         <rect x="3" y="1" width="8" height="14" fill="#9E1938" />
         <rect x="11" y="4" width="2" height="11" fill="#9E1938" />
         <rect x="3" y="1" width="7" height="13" fill="#FF2E63" />
@@ -747,7 +747,7 @@
         <rect x="9" y="11" width="1" height="1" fill="#7BE3FF" />
         <rect x="10" y="10" width="1" height="1" fill="#FFFFFF" />
       </svg>
-      <div class="font-pixel home-wordmark">EXILLION</div>
+      <div class="font-pixel home-wordmark">REVIZZ</div>
     </div>
 
     <div class="home-menu-stack">
@@ -777,7 +777,7 @@
             <rect x="8" y="12" width="1" height="1" fill="#FFFFFF" />
             <rect x="10" y="10" width="1" height="1" fill="#FFFFFF" />
           </svg>
-          <span class="font-pixel" style="font-size:18px;color:#fff;margin-left:9px;">EXILLION</span>
+          <span class="font-pixel" style="font-size:18px;color:#fff;margin-left:9px;">REVIZZ</span>
         </button>
 
         <div class="flex items-center gap-2">
@@ -2406,7 +2406,7 @@
         if (!state.roomCode) return;
         const link = `${window.location.origin}${window.location.pathname}?room=${state.roomCode}`;
         if (navigator.share && /Mobi|iPad|Android/i.test(navigator.userAgent)) {
-          try { await navigator.share({ title: 'Join my Exillion room', text: `Room code ${state.roomCode}`, url: link }); return; } catch (e) {}
+          try { await navigator.share({ title: 'Join my Revizz room', text: `Room code ${state.roomCode}`, url: link }); return; } catch (e) {}
         }
         try {
           await navigator.clipboard.writeText(link);

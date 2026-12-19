@@ -72,12 +72,13 @@ async function getStandings(sql, dayKey, diveCode, playerId) {
     diveCode,
     players: totals.players,
     you,
-    board: board.map((r) => ({
+    board: board.map((r, index) => ({
       name: r.player_name,
       score: r.score,
       marks: r.marks,
       totalMarks: r.total_marks,
-      isYou: r.is_you
+      isYou: r.is_you,
+      topPct: Math.max(0.1, Math.ceil(((index + 1) / totals.players) * 1000) / 10)
     }))
   };
 }

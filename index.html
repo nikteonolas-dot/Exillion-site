@@ -1343,6 +1343,7 @@
               <th class="text-left">Diver</th>
               <th class="text-right">Points</th>
               <th class="text-right">Marks</th>
+              <th class="text-right">Top %</th>
             </tr>
           </thead>
           <tbody id="leaderboard-tbody"></tbody>
@@ -2946,6 +2947,10 @@
         state.selectedUnit = unit;
         state.runDateKey = getDailyDateKey();
         state.questions = buildDailyRun(subj, unit);
+        if (!state.questions.length) {
+          showToast('Daily questions are unavailable right now. Please try again.');
+          return;
+        }
         state.currentRound = 0;
         state.runScore = 0;
         state.rivalScore = 0;
@@ -3419,7 +3424,7 @@
         const subtitle = document.getElementById('lb-modal-subtitle');
         const tbody = document.getElementById('leaderboard-tbody');
         subtitle.textContent = `${diveLabel(dive.diveCode)} • ${dive.dayKey}`;
-        tbody.innerHTML = `<tr><td colspan="4" class="text-center font-mono" style="color:var(--text-muted);">Loading standings...</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center font-mono" style="color:var(--text-muted);">Loading standings...</td></tr>`;
 
         document.querySelectorAll('#lb-dive-picker button').forEach(b => {
           b.className = b.dataset.dive === dive.diveCode ? 'btn-outline-cyan font-mono' : 'btn-dark font-mono';
@@ -3438,10 +3443,11 @@
                 <td class="font-mono">${escapeHtml(r.name)}${r.isYou ? ' (YOU)' : ''}</td>
                 <td class="text-right font-pixel">${r.score.toLocaleString()}</td>
                 <td class="text-right font-mono" style="color:var(--emerald);">${r.marks} / ${r.totalMarks}</td>
+                <td class="text-right font-mono" style="color:var(--cyan);">TOP ${r.topPct}%</td>
               </tr>`).join('')
-            : `<tr><td colspan="4" class="text-center font-mono" style="color:var(--text-muted);">No divers yet today.</td></tr>`;
+            : `<tr><td colspan="5" class="text-center font-mono" style="color:var(--text-muted);">No divers yet today.</td></tr>`;
         } catch (e) {
-          tbody.innerHTML = `<tr><td colspan="4" class="text-center font-mono" style="color:var(--coral-soft);">Leaderboard is unavailable right now.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="5" class="text-center font-mono" style="color:var(--coral-soft);">Leaderboard is unavailable right now.</td></tr>`;
         }
       }
 
